@@ -1727,6 +1727,110 @@ body {
   .del-zone {
     margin-top: 6px;
   }
+
+  /* ---------- 相性鑑定（好きな人との相性／結婚後の相性） 元: css/cake.css・css/style.css ---------- */
+  .pair-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .pair-card {
+    display: block;
+    text-align: center;
+    padding: 16px 10px;
+  }
+  .pair-card .vs-type {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.6;
+    margin: 4px 0 0;
+  }
+  .pair-heart {
+    color: var(--color-accent);
+    font-size: 24px;
+  }
+  .kw {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .kw li {
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 3px 12px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .kw--minus li {
+    background: #f3ede7;
+    color: var(--color-text-soft);
+  }
+  .kw--plain li {
+    background: #fff;
+    border-color: var(--color-line);
+  }
+  .pair-tl {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    display: grid;
+    gap: 6px;
+  }
+  .pair-tl li {
+    display: grid;
+    grid-template-columns: 4.4em 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+    background: #fffcfa;
+    border: 1px solid var(--color-line);
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 14.5px;
+  }
+  .pair-tl--life li {
+    grid-template-columns: 4.4em 1fr;
+  }
+  .pair-tl li.is-both {
+    background: #fff2ef;
+    border-color: #ebc9c3;
+  }
+  .pair-tl li.is-both .tl-y::after {
+    content: " ♡";
+    color: var(--color-accent);
+  }
+  .pr-col small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--color-text-soft);
+  }
+  .dots {
+    margin: 0;
+    padding: 0 0 0 1.1em;
+  }
+  .dots li {
+    margin-bottom: 4px;
+  }
+  .dots li::marker {
+    color: var(--color-accent);
+  }
+  /* .ip は「わたしいろ独自の解釈」の印。この印がつく鑑定（好きな人との相性／結婚後の相性）は
+     運営者用デモでしか表示されないため、常に色をつけて目立たせる（確認用の出し分けトグルは設けない） */
+  .ip {
+    background: #fff1d6;
+    box-shadow: 0 0 0 2px #fff1d6;
+    border-bottom: 1px dashed #d9a55a;
+  }
+  .demo-badge--warn {
+    color: #7a3b12;
+    background: #ffe9dd;
+    border-color: #e0a07a;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

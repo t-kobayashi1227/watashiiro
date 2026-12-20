@@ -159,6 +159,15 @@ export function canJoin(): boolean {
   return mode() === "demo";
 }
 
+/**
+ * 資料との照合・運営者の確認がまだの鑑定（好きな人との相性／結婚後の相性）を表示してよいか。
+ * 確認がすむまでは、運営者用デモでだけ見られるようにする（一般には「準備中」と表示する）。
+ * 参照：運営者向け_確認事項.md 3-2、src/data/compat-profiles.ts
+ */
+export function canShowDraft(): boolean {
+  return mode() === "demo";
+}
+
 /* ---------- 申し込み・解約（デモではお金は動きません） ---------- */
 export function subscribe(): void {
   if (mode() !== "demo") return;

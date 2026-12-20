@@ -31,10 +31,15 @@ export function SiteFooter() {
         ))}
       </ul>
       <p className="mx-auto mb-2 max-w-[36em] text-[13px] leading-[1.8] text-text-soft">
-        占いは自己理解・娯楽の参考としてお楽しみください。科学的な性格診断や職業適性検査ではありません。
-      </p>
-      <p className="mx-auto mb-2 max-w-[36em] text-[13px] leading-[1.8] text-text-soft">
-        入力された名前・生年月日はお使いのブラウザの中だけで計算し、送信しません。
+        占いのご利用にあたっての注意事項は
+        <Link href="/about" className="text-accent-strong underline">
+          このサイトについて
+        </Link>
+        、個人情報の取り扱いは
+        <Link href="/privacy" className="text-accent-strong underline">
+          プライバシー
+        </Link>
+        をご覧ください。
       </p>
     </footer>
   );

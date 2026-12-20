@@ -332,6 +332,24 @@ function FavoritesSection({ shop }: { shop: ShopState }) {
                         <button type="button" className="link-btn" onClick={() => store.openWith("/monthly", { year: String(p.year), month: String(p.month), day: String(p.day) })}>
                           今月の運勢
                         </button>
+                        {!p.self && shop.canShowDraft && (
+                          <button
+                            type="button"
+                            className="link-btn"
+                            onClick={() => {
+                              const me = store.favorites.find((x) => x.self);
+                              const input: Record<string, string> = { pyear: String(p.year), pmonth: String(p.month), pday: String(p.day) };
+                              if (me) {
+                                input.year = String(me.year);
+                                input.month = String(me.month);
+                                input.day = String(me.day);
+                              }
+                              store.openWith("/aisho", input);
+                            }}
+                          >
+                            相性を占う
+                          </button>
+                        )}
                         <button type="button" className="link-btn link-btn--del" onClick={() => store.removeFavorite(p.id)}>
                           削除
                         </button>

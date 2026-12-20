@@ -17,6 +17,8 @@ export interface ShopState {
   member: Member;
   canRead: boolean;
   canJoin: boolean;
+  /** 資料との照合・運営者の確認がまだの鑑定を表示してよいか（運営者用デモ中だけtrue） */
+  canShowDraft: boolean;
   subscribe: () => void;
   cancel: () => void;
   resume: () => void;
@@ -53,6 +55,7 @@ export function useShop(): ShopState {
     member: currentMember,
     canRead: ready ? shop.canRead() : true,
     canJoin: ready && shop.canJoin(),
+    canShowDraft: ready && shop.canShowDraft(),
     subscribe: useCallback(() => {
       shop.subscribe();
       refresh();
