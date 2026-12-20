@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>もし、あの人の名字になったら？｜わたしいろ</title>
+<meta name="description" content="名字が変わると、あなたの数字や色はどう変わる？ふたつの名前から、新しい可能性を読み解きます。">
+<meta name="theme-color" content="#FFF9F6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Yomogi&family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/cake.css">
+</head>
+<body data-page="kaisei" class="cake">
+<a class="skip-link" href="#main">本文へ移動</a>
+<script src="js/cake-assets.js"></script>
+<div id="site-header"></div>
+<main id="main">
+
+<section class="cake-hero cake-hero--page">
+  <div class="cake-rim cake-rim--small" id="cake-rim" aria-hidden="true"></div>
+  <div class="container">
+    <p class="kicker-hand">IF MY NAME CHANGES</p>
+    <h1 class="page-title">もし、あの人の名字に<br>なったら？</h1>
+    <svg class="pencil-underline" viewBox="0 0 120 10" aria-hidden="true"><path d="M4 6 C26 2 46 8 66 5 C84 2 100 7 116 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" filter="url(#pencil)" opacity=".8"/></svg>
+    <p class="lead">名字が変わると、<br>あなたの数字や色はどう変わる？</p>
+    <p class="lead lead--sub">今のあなたと、未来のあなた。<br>ふたつの名前から、あなたの新しい可能性を読み解きます。</p>
+    <ul class="persona" aria-label="こんな方に">
+      <li>好きな人がいる</li><li>片思い中</li><li>お付き合い中</li><li>結婚を意識しはじめた</li>
+      <li>結婚している</li><li>旧姓と今の名字を比べたい</li><li>仕事で旧姓を使うか迷っている</li>
+    </ul>
+  </div>
+</section>
+<section class="cake-layer layer--cream" style="padding-top:28px">
+  <span class="edge edge--l" style="top:120px" aria-hidden="true"><svg viewBox="0 0 64 50"><use href="#rosette"/></svg></span>
+  <span class="edge edge--r" style="top:420px" aria-hidden="true"><svg viewBox="0 0 64 50"><use href="#rosette"/></svg></span>
+  <div class="container">
+    <form id="kaisei-form" class="form-card" novalidate>
+      <div id="form-errors" class="error-box" role="alert" tabindex="-1" hidden></div>
+      <fieldset class="field">
+        <legend>名前（ローマ字）<span class="req">必須</span></legend>
+        <div class="name-grid">
+          <div><label for="before" style="font-size:15px">今の名字</label>
+            <input type="text" id="before" name="before" placeholder="例：SATO" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+          <div><label for="after" style="font-size:15px">比べたい名字</label>
+            <input type="text" id="after" name="after" placeholder="例：TANAKA" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        </div>
+        <p class="hint">「比べたい名字」には、あの人の名字、結婚後の名字、旧姓などを入れてみてください。</p>
+        <div style="margin-top:12px"><label for="given" style="font-size:15px">名前</label>
+          <input type="text" id="given" name="given" placeholder="例：HANA" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <p class="hint">パスポートと同じローマ字（ヘボン式）で、英字だけを入力してください。</p>
+        <details class="romaji-tips">
+          <summary>ローマ字の書き方のポイント</summary>
+          <ul>
+            <li>のばす音の「O」「U」は書きません（例：おおの → ONO、さいとう → SAITO）</li>
+            <li>B・M・P の前の「ん」は M にします（例：なんば → NAMBA）</li>
+            <li>小さい「っ」は次の文字を重ねます（例：べっぷ → BEPPU）。CH の前は T（例：はっちょう → HATCHO）</li>
+          </ul>
+        </details>
+        <p class="name-preview-label">この表記で占います</p>
+        <p class="name-preview is-empty" id="name-preview" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="field">
+        <legend>生年月日<span class="req">必須</span></legend>
+        <div class="date-grid">
+          <label><span class="visually-hidden">年</span><select name="year"></select></label>
+          <label><span class="visually-hidden">月</span><select name="month"></select></label>
+          <label><span class="visually-hidden">日</span><select name="day"></select></label>
+        </div>
+        <p class="hint">生まれ持った本質（バースデーカラーナンバー）は、名字が変わっても変わりません。</p>
+      </fieldset>
+      <div class="field">
+        <label class="check"><input type="checkbox" name="confirm"><span>上のローマ字表記が、パスポート（ヘボン式）と同じ書き方であることを確認しました。</span></label>
+      </div>
+      <button type="submit" class="btn btn--primary btn--block">未来のわたしを占ってみる</button>
+      <p class="note-soft" style="text-align:center">入力内容はこの画面の中だけで計算し、保存・送信しません。</p>
+    </form>
+  </div>
+</section>
+
+<div id="result-layer" hidden>
+  <div class="drip" data-drip="4" aria-hidden="true"></div>
+  <section class="cake-layer layer--sponge">
+    <div class="container">
+      <section id="result" class="result" aria-labelledby="result-title" hidden></section>
+    </div>
+  </section>
+</div>
+
+</main>
+<div class="falling-berry" id="falling-berry"><svg viewBox="0 0 60 66"><use href="#berry"/></svg></div>
+<div id="site-footer"></div>
+<script src="data/site-settings.js"></script>
+<script src="js/config.js"></script>
+<script src="data/compat-profiles.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/member-store.js"></script>
+<script src="data/numerology-data.js"></script>
+<script src="data/number-details.js"></script>
+<script src="data/color-details.js"></script>
+<script src="data/biorhythm-data.js"></script>
+<script src="js/numerology.js"></script>
+<script src="js/content.js"></script>
+<script src="data/characters.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/premium/paywall.js"></script>
+<script src="js/premium/pair-common.js"></script>
+<script src="js/premium/kaisei-premium.js"></script>
+<script src="js/page-kaisei.js"></script>
+<script src="js/cake.js"></script>
+<script src="js/anim.js"></script>
+</body>
+</html>

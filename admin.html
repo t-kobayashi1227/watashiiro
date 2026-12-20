@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>管理画面｜わたしいろ</title>
+<style>
+  /* 管理画面専用のデザイン（サイト本体とは別） */
+  :root { --bg: #FBF8F5; --ink: #3F3532; --soft: #6E605A; --line: #E4D9D1; --acc: #A0544F; --ok: #2F6B45; --warn: #8A5A12; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.7 "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 5; }
+  h1 { font-size: 19px; margin: 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  nav button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; min-height: 40px; }
+  nav button[aria-current="true"] { background: var(--acc); color: #fff; border-color: var(--acc); }
+  main { max-width: 980px; margin: 0 auto; padding: 22px 16px 80px; }
+  section[hidden] { display: none; }
+  h2 { font-size: 20px; margin: 0 0 6px; }
+  .lead { color: var(--soft); margin: 0 0 18px; font-size: 15px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  .grid { display: grid; gap: 12px; }
+  @media (min-width: 720px) { .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } }
+  label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  input[type=text], input[type=number], input[type=date], select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 9px 11px; border: 1px solid #CFC2B8; border-radius: 10px; background: #fff; color: var(--ink); }
+  textarea { min-height: 120px; line-height: 1.7; }
+  .help { font-size: 13.5px; color: var(--soft); margin: 4px 0 0; }
+  .radio { display: grid; gap: 8px; }
+  .radio label { font-weight: 400; display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+  .radio input { margin-top: 5px; width: 18px; height: 18px; }
+  .radio b { display: block; }
+  .btn { font: inherit; font-weight: 700; border-radius: 999px; padding: 10px 20px; min-height: 44px; cursor: pointer; border: 1px solid var(--acc); background: #fff; color: var(--acc); }
+  .btn.primary { background: var(--acc); color: #fff; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .badge { display: inline-block; font-size: 12.5px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line); background: #FAF6F2; }
+  .badge.ok { color: var(--ok); border-color: #B9D6C2; background: #F1F8F3; }
+  .badge.warn { color: var(--warn); border-color: #E7CFA4; background: #FFF7E8; }
+  .note { background: #FFF7E8; border: 1px solid #E7CFA4; border-radius: 12px; padding: 12px 14px; font-size: 14.5px; }
+  .grid.g3:has(.stat) { grid-template-columns: 1fr 1fr; }
+  @media (min-width: 720px) { .grid.g3:has(.stat) { grid-template-columns: repeat(3, 1fr); } }
+  .stat { text-align: center; }
+  .stat b { display: block; font-size: 26px; color: #B8ABA4; }
+  .stat small { color: var(--soft); font-size: 13px; }
+  #status { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; display: none; }
+  .blocked { max-width: 560px; margin: 80px auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="status" role="status" aria-live="polite"></div>
+
+<script src="data/site-settings.js"></script>
+<script src="data/numerology-data.js"></script>
+<script src="data/number-details.js"></script>
+<script src="data/biorhythm-data.js"></script>
+<script src="data/compat-profiles.js"></script>
+<script>
+{
+  /* ============================================================
+     わたしいろ 管理画面（あなたのパソコン専用）
+     ・パソコンに保存したフォルダの admin.html をダブルクリックして使います
+     ・公開サーバーに置かれた場合は動かないようにしています
+       （本番で管理画面をネットに置くときは、サーバー側のログイン機能が必要です）
+     ============================================================ */
+  const app = document.getElementById("app");
+  const host = location.hostname;
+  const isLocal = location.protocol === "file:" || host === "localhost" || host === "127.0.0.1";
+  if (!isLocal) {
+    app.innerHTML = '<div class="blocked"><h1>このページは使えません</h1><p>管理画面は、あなたのパソコンに保存したフォルダから開いて使うページです。公開中のサイトでは使えません。</p></div>';
+    throw new Error("admin page is local only");
+  }
+
+  /* 編集用のコピー（保存するまでサイトには反映されません） */
+  const S = JSON.parse(JSON.stringify(window.WATASHIIRO_SETTINGS));
+  const D = JSON.parse(JSON.stringify(window.WATASHIIRO_DETAILS));
+  const B = JSON.parse(JSON.stringify(window.WATASHIIRO_BIORHYTHM));
+  const P = JSON.parse(JSON.stringify(window.WATASHIIRO_COMPAT));
+  const reviewedCount = () => Object.values(P).filter(x => x.reviewed).length;
+  const COLORS = Object.fromEntries((window.WATASHIIRO_DATA || []).map(d => [d.number, d.color]));
+  let dirty = false;
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toast = msg => { const el = document.getElementById("status"); el.textContent = msg; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = "none", 2600); };
+  const mark = () => { dirty = true; document.getElementById("dirty").hidden = false; };
+  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  const TABS = [
+    ["dash", "ダッシュボード"], ["publish", "公開・有料の設定"], ["menus", "プレミアム機能"],
+    ["monthly", "月額プラン"], ["texts", "鑑定文の編集"], ["compat", "相性の解釈"], ["save", "保存する"]
+  ];
+  app.innerHTML = `
+    <header><h1>わたしいろ 管理画面</h1>
+      <nav>${TABS.map(([id, t], i) => `<button type="button" data-tab="${id}" aria-current="${i === 0}">${t}</button>`).join("")}</nav>
+    </header>
+    <main>
+      <p class="note" id="dirty" hidden>まだ保存していない変更があります。「保存する」タブで保存してください。</p>
+      ${TABS.map(([id], i) => `<section id="tab-${id}" ${i ? "hidden" : ""}></section>`).join("")}
+    </main>`;
+  app.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+    app.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-current", String(x === b)));
+    app.querySelectorAll("main > section").forEach(s => s.hidden = s.id !== "tab-" + b.dataset.tab);
+    render(b.dataset.tab);
+    window.scrollTo(0, 0);
+  }));
+
+  const MODE_TEXT = { hidden: "プレミアム機能を表示しない", free: "すべて無料で公開", paid: "プレミアム会員限定" };
+  const STATUS_TEXT = { public: "公開", hidden: "非公開", draft: "準備中（非公開）" };
+  const yen = n => Number(n || 0).toLocaleString("ja-JP") + "円";
+
+  function render(tab) {
+    const el = document.getElementById("tab-" + tab);
+    ({ dash, publish, menus, monthly, texts, compat, save })[tab](el);
+  }
+
+  /* ---------- ダッシュボード ---------- */
+  function dash(el) {
+    const open = S.menus.filter(m => m.status === "public" && m.ready);
+    el.innerHTML = `
+      <h2>ダッシュボード</h2>
+      <p class="lead">いまのサイトの状態です。</p>
+      <div class="card"><div class="row"><span>プレミアム機能：</span><b>${MODE_TEXT[S.mode]}</b>
+        <span class="badge ${S.mode === "paid" ? "warn" : "ok"}">${S.mode === "paid" ? "課金する設定" : "課金なし"}</span>
+        <span class="badge ${S.environment === "production" ? "warn" : "ok"}">${S.environment === "production" ? "本番" : "試作・確認用"}</span></div>
+        <p class="help">月額プラン：${esc(S.plan.title)}　${yen(S.plan.price)}（税込）／月</p>
+        <p class="help">公開中のプレミアム機能：${open.length ? open.map(m => esc(m.title)).join("、") : "なし"}</p></div>
+      <div class="grid g3">
+        ${[["会員数", "いまのプレミアム会員の人数"], ["売上（今月）", "今月のお支払いの合計"], ["解約率（先月）", "先月はじめの会員のうち、先月解約した人の割合"],
+           ["新しい会員（今月）", "今月申し込んだ人数"], ["お支払いエラー", "お支払いを確認できていない会員の人数"], ["アクセス数", "ページを見られた回数"]].map(([t, h]) =>
+          `<div class="card stat"><small>${t}</small><b>—</b><small>${h}。本番のサーバーとつないだあとに表示されます</small></div>`).join("")}
+      </div>
+      <div class="card"><b>数字を見られるようにするには</b>
+        <p class="help">会員数・売上・解約率は、決済サービスと会員を管理するサーバーを用意すると、ここに表示されます（いまは本当の数字がないので「—」にしています）。名前や生年月日は集計に含めません。手順は「設計メモ_有料化.md」にあります。</p></div>`;
+  }
+
+  /* ---------- 公開・有料の設定 ---------- */
+  function publish(el) {
+    el.innerHTML = `
+      <h2>公開・有料の設定</h2>
+      <p class="lead">プレミアム機能をまとめてON／OFFできます。</p>
+      <div class="card"><div class="radio">
+        ${[["hidden", "プレミアム機能を表示しない（一括OFF）", "無料の診断・図鑑・運勢だけのサイトになります。"],
+           ["free", "すべて無料で公開", "課金を始める前の期間に。プレミアム鑑定も無料で読めます。"],
+           ["paid", "プレミアム会員限定（一括ON）", "月額プランの会員だけが読めます。決済サービスとサーバーの準備ができてから選んでください。準備前に選ぶと、申し込みボタンは「準備中」になります。"]]
+          .map(([v, t, h]) => `<label><input type="radio" name="mode" value="${v}" ${S.mode === v ? "checked" : ""}><span><b>${t}</b><span class="help">${h}</span></span></label>`).join("")}
+      </div></div>
+      <div class="card"><b>サイトの環境</b><div class="radio" style="margin-top:8px">
+        ${[["preview", "試作・確認用", "#demo を付けると、通常版とプレミアム会員版をデモで切りかえて確認できます。"],
+           ["production", "本番", "#demo を付けても何も変わりません。会員かどうかは、サーバーだけが判断します。本番で公開するときは必ずこちらに。"]]
+          .map(([v, t, h]) => `<label><input type="radio" name="env" value="${v}" ${S.environment === v ? "checked" : ""}><span><b>${t}</b><span class="help">${h}</span></span></label>`).join("")}
+      </div>
+      <label style="margin-top:10px;display:block"><input type="checkbox" id="demo" ${S.demoEnabled ? "checked" : ""}> 運営者用デモを使う（試作・確認用のときだけ有効）</label></div>
+      <div class="card"><b>独自の解釈の確認</b>
+        <label style="margin-top:8px;display:block"><input type="checkbox" id="rv-monthly" ${S.reviews && S.reviews.monthlyTopics ? "checked" : ""}> 「今月のわたし」で、年の運勢の「恋愛・結婚」「お金・仕事」の文章を、月の運勢として使うことを確認しました</label>
+        <p class="help">チェックするまで、「今月の恋愛運」「今月の仕事運・金運」は一般の人には表示されません（#demo では確認できます）。</p></div>
+      <div class="card grid g2">
+        <div><label for="siteUrl">サイトのURL</label><input type="text" id="siteUrl" value="${esc(S.siteUrl)}" placeholder="https://..."><p class="help">SNS共有の文章に使われます。</p></div>
+        <div><label for="contact">お問い合わせ先</label><input type="text" id="contact" value="${esc(S.contact)}" placeholder="メールアドレスやフォームのURL"><p class="help">入れると、プライバシーのページに表示されます。</p></div>
+      </div>`;
+    el.querySelectorAll("[name=mode]").forEach(r => r.addEventListener("change", () => { S.mode = r.value; mark(); }));
+    el.querySelectorAll("[name=env]").forEach(r => r.addEventListener("change", () => { S.environment = r.value; mark(); }));
+    el.querySelector("#demo").addEventListener("change", e => { S.demoEnabled = e.target.checked; mark(); });
+    el.querySelector("#rv-monthly").addEventListener("change", e => { S.reviews = S.reviews || {}; S.reviews.monthlyTopics = e.target.checked; mark(); });
+    el.querySelector("#siteUrl").addEventListener("input", e => { S.siteUrl = e.target.value.trim(); mark(); });
+    el.querySelector("#contact").addEventListener("input", e => { S.contact = e.target.value.trim(); mark(); });
+  }
+
+  function bindFields(root, o) {
+    root.querySelectorAll("[data-k]").forEach(inp => inp.addEventListener("input", () => {
+      const k = inp.dataset.k;
+      if (k === "price") o.price = Number(inp.value || 0);
+      else if (k === "campaignPrice") o.campaignPrice = inp.value === "" ? null : Number(inp.value);
+      else if (k === "contents" || k === "points") o[k] = inp.value.split("\n").map(s => s.trim()).filter(Boolean);
+      else o[k] = inp.value;
+      mark();
+    }));
+  }
+
+  /* ---------- プレミアム機能（料金は月額プランだけ） ---------- */
+  function menus(el) {
+    el.innerHTML = `<h2>プレミアム機能</h2>
+      <p class="lead">月額プランの会員が使える鑑定・機能です。料金は「月額プラン」タブの1つだけです。中身が未完成のものは、公開にしてもサイトには表示されません。</p>
+      <div id="mlist"></div>`;
+    const list = el.querySelector("#mlist");
+    list.innerHTML = S.menus.map((m, i) => `
+      <div class="card" data-i="${i}">
+        <div class="row"><b style="font-size:17px">${esc(m.title)}</b>
+          <span class="badge ${m.ready ? "ok" : "warn"}">中身：${m.ready ? "完成" : "未完成"}</span>
+          <span class="badge">${STATUS_TEXT[m.status] || m.status}</span>
+          ${m.needsReview ? `<span class="badge ${reviewedCount() === 11 ? "ok" : "warn"}">相性の解釈の確認：${reviewedCount()}／11</span>` : ""}</div>
+        ${m.needsReview ? `<p class="help">わたしいろ独自の解釈を使っています。「相性の解釈」タブで11個すべてを確認済みにしてから「公開」にすると、サイトに表示されます。</p>` : ""}
+        <div class="grid g2" style="margin-top:12px">
+          <div><label>名前</label><input type="text" data-k="title" value="${esc(m.title)}"></div>
+          <div><label>公開の設定</label><select data-k="status">${Object.entries(STATUS_TEXT).map(([v, t]) => `<option value="${v}" ${m.status === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+        </div>
+        <div style="margin-top:10px"><label>ひとこと説明</label><input type="text" data-k="catchCopy" value="${esc(m.catchCopy)}"></div>
+        ${m.tool ? "" : `<div style="margin-top:10px"><label>鑑定の目次（1行に1つ）</label><textarea data-k="contents">${esc((m.contents || []).join("\n"))}</textarea></div>`}
+      </div>`).join("");
+    list.querySelectorAll(".card").forEach(card => bindFields(card, S.menus[card.dataset.i]));
+  }
+
+  /* ---------- 月額プラン ---------- */
+  function monthly(el) {
+    const p = S.plan;
+    el.innerHTML = `<h2>月額プラン</h2>
+      <p class="lead">料金はこのプランひとつだけです。月額料金を変えると、サイトのすべての表示が変わります。</p>
+      <div class="card">
+        <div class="grid g2">
+          <div><label>プラン名</label><input type="text" data-k="title" value="${esc(p.title)}"></div>
+          <div><label>受付の設定</label><select data-k="status">${Object.entries(STATUS_TEXT).map(([v, t]) => `<option value="${v}" ${p.status === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+        </div>
+        <div class="grid g3" style="margin-top:10px">
+          <div><label>月額料金（円・税込）</label><input type="number" min="0" step="10" data-k="price" value="${esc(p.price)}"></div>
+          <div><label>キャンペーン料金（空欄でなし）</label><input type="number" min="0" step="10" data-k="campaignPrice" value="${p.campaignPrice ?? ""}"></div>
+          <div class="grid g2"><div><label>開始日</label><input type="date" data-k="campaignStart" value="${esc(p.campaignStart)}"></div>
+            <div><label>終了日</label><input type="date" data-k="campaignEnd" value="${esc(p.campaignEnd)}"></div></div>
+        </div>
+        <div style="margin-top:10px"><label>プランの特長（1行に1つ・4つまでがきれいに並びます）</label><textarea data-k="points">${esc((p.points || []).join("\n"))}</textarea></div>
+        <p class="help">本番では、決済サービス側の料金も同じ金額に変える必要があります。すでに会員の人の料金をどうするか（据え置くか、次回から変えるか）は、変える前に決めてください。</p>
+      </div>`;
+    bindFields(el.querySelector(".card"), p);
+  }
+
+  /* ---------- 鑑定文の編集 ---------- */
+  const DFIELDS = [["type", "タイプ名", 1], ["message", "色からのメッセージ", 4], ["essence", "本質（くわしい性格）※段落の間は空行", 10],
+    ["meaning", "ナンバーの意味", 4], ["work", "仕事の向き・不向き", 4], ["plus", "かがやく面（1行に1つ）", 6, "list"],
+    ["minus", "かげになりやすい面（1行に1つ）", 6, "list"], ["good", "長所（1行に1つ）", 5, "list"], ["weak", "気をつけたいところ（1行に1つ）", 5, "list"],
+    ["careers", "向いている職業の例（1行に1つ）", 6, "list"], ["aroma", "ラッキーアロマ", 1], ["stone", "パワーストーン", 1]];
+  const BFIELDS = [["catch", "ひとことで", 2], ["summary", "全体の流れ", 6], ["love", "恋愛・結婚", 6], ["work", "仕事・お金", 6], ["health", "健康・その他（断定しない書き方で）", 6]];
+  const NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22];
+
+  function texts(el) {
+    el.innerHTML = `<h2>鑑定文の編集</h2>
+      <p class="lead">診断結果や図鑑に表示される文章を直せます。計算のルールはここでは変わりません。</p>
+      <div class="card grid g2">
+        <div><label>直したい文章</label><select id="ds"><option value="d">数字ごとの説明（診断結果・数字図鑑）</option><option value="b">運勢（バイオリズム）の文章</option></select></div>
+        <div><label>数字</label><select id="dn">${NUMS.map(n => `<option value="${n}">${n}${COLORS[n] ? "（" + COLORS[n] + "）" : ""}</option>`).join("")}</select></div>
+      </div>
+      <div id="editor"></div>`;
+    const ds = el.querySelector("#ds"), dn = el.querySelector("#dn"), ed = el.querySelector("#editor");
+    function draw() {
+      const n = Number(dn.value);
+      const obj = ds.value === "d" ? D[n] : B.find(x => x.number === n);
+      const fields = ds.value === "d" ? DFIELDS : BFIELDS;
+      ed.innerHTML = `<div class="card grid">${ds.value === "b" ? `<p class="help">キーワード：<b>${esc(obj.keyword)}</b>（${esc(obj.flow)}・${esc(obj.season)}）</p>` : ""}
+        ${fields.map(([k, t, rows, kind]) => `<div><label>${t}</label>${rows === 1
+          ? `<input type="text" data-f="${k}" value="${esc(obj[k])}">`
+          : `<textarea data-f="${k}" data-kind="${kind || ""}" style="min-height:${rows * 28}px">${esc(kind === "list" ? (obj[k] || []).join("\n") : obj[k])}</textarea>`}</div>`).join("")}</div>`;
+      ed.querySelectorAll("[data-f]").forEach(inp => inp.addEventListener("input", () => {
+        const k = inp.dataset.f;
+        obj[k] = inp.dataset.kind === "list" ? inp.value.split("\n").map(s => s.trim()).filter(Boolean) : inp.value;
+        mark();
+      }));
+    }
+    ds.addEventListener("change", draw); dn.addEventListener("change", draw); draw();
+  }
+
+  /* ---------- 相性の解釈（独自解釈の確認と編集） ---------- */
+  const PFIELDS = [["charm", "人を惹きつけるところ（〜に惹かれる、につながる言い方）"], ["values", "大切にしている価値観（〜を大切にしている）"],
+    ["love", "愛情表現（文）"], ["clash", "すれ違いやすい場面（〜とき）"], ["reconcile", "仲直りのヒント（この数字の人への接し方。文）"],
+    ["approach", "距離の縮め方（この数字の人への接し方。文）"], ["home", "家庭での持ち味（〜役）"], ["support", "相手を支えられること（〜こと）"], ["need", "いちばん求めているもの（〜こと）"]];
+  function compat(el) {
+    el.innerHTML = `<h2>相性の解釈</h2>
+      <p class="lead">相性鑑定で使う「わたしいろ独自の解釈」です。左の「もとにした事実」と見比べて、内容がよければ「確認済み」にしてください。11個すべて確認済みになると、相性鑑定を公開できるようになります。</p>
+      <div class="card row"><b>確認済み：<span id="rc">${reviewedCount()}</span>／11</b>
+        <span class="help">サイトで「独自解釈の部分」を見たいときは、サイトを #demo 付きで開き、鑑定の上の「独自の解釈の部分に色をつける」にチェックを入れてください。</span></div>
+      <div class="card grid g2">
+        <div><label>数字</label><select id="pn">${NUMS.map(n => `<option value="${n}">${n}${COLORS[n] ? "（" + COLORS[n] + "）" : ""}${P[n].reviewed ? " ✓" : ""}</option>`).join("")}</select></div>
+      </div>
+      <div id="ped"></div>`;
+    const pn = el.querySelector("#pn"), ped = el.querySelector("#ped");
+    function draw() {
+      const n = Number(pn.value), o = P[n];
+      ped.innerHTML = `<div class="card"><label>もとにした事実</label><p class="help" style="font-size:14.5px">${esc(o.basis)}</p></div>
+        <div class="card grid">
+          <div class="grid g2"><div><label>ペース</label><select data-p="tempo">${[["fast", "すばやい"], ["steady", "じっくり"], ["mypace", "マイペース"]].map(([v, t]) => `<option value="${v}" ${o.interp.tempo === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+            <div><label>大切にする方向</label><select data-p="focus">${[["goal", "目標や夢"], ["people", "人とのつながり"], ["fun", "楽しさや新しさ"], ["stable", "安定"], ["inner", "心の内側"]].map(([v, t]) => `<option value="${v}" ${o.interp.focus === v ? "selected" : ""}>${t}</option>`).join("")}</select></div></div>
+          ${PFIELDS.map(([k, t]) => `<div><label>${t}</label><textarea data-p="${k}" style="min-height:70px">${esc(o.interp[k])}</textarea></div>`).join("")}
+          <label class="radio" style="display:block"><span style="display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px">
+            <input type="checkbox" id="rv" ${o.reviewed ? "checked" : ""} style="width:20px;height:20px"> <b>この数字の解釈を確認しました（確認済み）</b></span></label>
+        </div>`;
+      ped.querySelectorAll("[data-p]").forEach(inp => inp.addEventListener("input", () => { o.interp[inp.dataset.p] = inp.value; mark(); }));
+      ped.querySelector("#rv").addEventListener("change", e => {
+        o.reviewed = e.target.checked; mark();
+        el.querySelector("#rc").textContent = reviewedCount();
+        pn.options[pn.selectedIndex].text = n + (COLORS[n] ? "（" + COLORS[n] + "）" : "") + (o.reviewed ? " ✓" : "");
+      });
+    }
+    pn.addEventListener("change", draw); draw();
+  }
+
+  /* ---------- 保存 ---------- */
+  const HEAD_SETTINGS = `/* ============================================================
+   わたしいろ ― サイトの設定（月額プラン・プレミアム機能・公開モード）
+   ※ 管理画面（admin.html）で保存したファイルです。
+   mode："hidden"＝プレミアム機能を表示しない ／ "free"＝すべて無料 ／ "paid"＝プレミアム会員限定
+   environment："preview"＝試作・確認用（#demoが使える） ／ "production"＝本番（#demoは無効）
+   status："public"＝公開 ／ "hidden"＝非公開 ／ "draft"＝準備中
+   ============================================================ */\n`;
+  function files() {
+    return {
+      "site-settings.js": HEAD_SETTINGS + "var WATASHIIRO_SETTINGS = " + JSON.stringify(S, null, 2) + ";\nif (typeof module !== \"undefined\" && module.exports) { module.exports = WATASHIIRO_SETTINGS; }\n",
+      "number-details.js": "/* わたしいろ ― 数字ごとの詳しい説明（管理画面で保存） */\nvar WATASHIIRO_DETAILS = " + JSON.stringify(D, null, 2) + ";\nif (typeof module !== \"undefined\" && module.exports) { module.exports = WATASHIIRO_DETAILS; }\n",
+      "biorhythm-data.js": "/* わたしいろ ― バイオリズムの文章（管理画面で保存） */\nvar WATASHIIRO_BIORHYTHM = " + JSON.stringify(B, null, 2) + ";\n" +
+        "var WATASHIIRO_BIORHYTHM_INTRO = " + JSON.stringify(window.WATASHIIRO_BIORHYTHM_INTRO, null, 2) + ";\n" +
+        "if (typeof module !== \"undefined\" && module.exports) { module.exports = { items: WATASHIIRO_BIORHYTHM, intro: WATASHIIRO_BIORHYTHM_INTRO }; }\n",
+      "compat-profiles.js": "/* わたしいろ ― 相性鑑定のための独自解釈（管理画面で保存）\n   basis＝もとにした事実 ／ interp＝わたしいろ独自の解釈 ／ reviewed＝運営者の確認済み */\nvar WATASHIIRO_COMPAT = " + JSON.stringify(P, null, 2) + ";\nif (typeof module !== \"undefined\" && module.exports) { module.exports = WATASHIIRO_COMPAT; }\n"
+    };
+  }
+  function save(el) {
+    const canPick = "showDirectoryPicker" in window;
+    el.innerHTML = `<h2>保存する</h2>
+      <p class="lead">変更をサイトのファイルに保存します。保存したあと、サイトのページを再読み込みすると反映されます。</p>
+      ${canPick ? `<div class="card"><b>おすすめ：フォルダに直接保存</b>
+        <p class="help">ボタンを押して、サイトのフォルダ（watashiiro）の中の <b>data</b> フォルダを選んでください。4つのファイルが上書きされます。</p>
+        <button type="button" class="btn primary" id="pick">data フォルダを選んで保存</button></div>` : ""}
+      <div class="card"><b>${canPick ? "うまくいかないとき：" : ""}ファイルをダウンロードして入れ替える</b>
+        <p class="help">4つのファイルがダウンロードされます。サイトのフォルダの <b>data</b> フォルダに入れて、同じ名前のファイルと入れ替えてください。</p>
+        <button type="button" class="btn" id="dl">ファイルをダウンロード</button></div>
+      <div class="card"><b>保存したあとの確認</b><p class="help">サイトのフォルダの <b>tests/test.html</b> を開いて「すべて合格」と出れば大丈夫です。</p></div>`;
+    const f = files();
+    if (canPick) el.querySelector("#pick").addEventListener("click", async () => {
+      try {
+        const dir = await window.showDirectoryPicker({ mode: "readwrite" });
+        if (!(await dir.getFileHandle("site-settings.js").catch(() => null))) { toast("data フォルダを選んでください"); return; }
+        for (const [name, text] of Object.entries(f)) {
+          const h = await dir.getFileHandle(name, { create: true });
+          const w = await h.createWritable(); await w.write(text); await w.close();
+        }
+        dirty = false; document.getElementById("dirty").hidden = true; toast("保存しました");
+      } catch (e) { if (e.name !== "AbortError") toast("保存できませんでした。ダウンロードの方法をお試しください"); }
+    });
+    el.querySelector("#dl").addEventListener("click", () => {
+      Object.entries(f).forEach(([name, text], i) => setTimeout(() => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+        a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      }, i * 400));
+      dirty = false; document.getElementById("dirty").hidden = true; toast("ダウンロードしました");
+    });
+  }
+
+  render("dash");
+}
+</script>
+</body>
+</html>

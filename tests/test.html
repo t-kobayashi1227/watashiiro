@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>計算テスト｜わたしいろ</title>
+<style>
+  body { font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; background: #FFF9F6; color: #493B43; margin: 0; padding: 24px 16px; line-height: 1.7; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  .summary { font-size: 20px; font-weight: 700; padding: 16px; border-radius: 12px; margin: 16px 0; }
+  .ok-all { background: #E5F4EA; color: #1E6B3A; }
+  .ng { background: #FDE8EA; color: #A8323E; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { padding: 8px 0; border-bottom: 1px solid #EBD5DE; font-size: 15px; }
+  .mark { font-weight: 700; margin-right: 6px; }
+  .pass .mark { color: #1E6B3A; } .fail .mark { color: #A8323E; }
+  .detail { display: block; color: #6E5D66; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>わたしいろ 計算テスト</h1>
+  <p>このページを開くだけで、計算ルールとデータの確認が自動で行われます。<br>データや計算を変更したら、ここで「すべて合格」になるか確認してください。</p>
+  <div id="summary" class="summary"></div>
+  <ul id="list"></ul>
+  <p><a href="../index.html">サイトのトップへ戻る</a></p>
+
+  <script src="../js/config.js"></script>
+  <script src="../data/numerology-data.js"></script>
+  <script src="../data/biorhythm-data.js"></script>
+  <script src="../data/number-details.js"></script>
+  <script src="../data/color-details.js"></script>
+  <script src="../js/numerology.js"></script>
+  <script src="test-cases.js"></script>
+  <script src="test-runner.js"></script>
+  <script>
+    var results = WatashiiroTests.runAll(Numerology, WATASHIIRO_TEST_CASES, WATASHIIRO_DATA, WATASHIIRO_BIORHYTHM, WATASHIIRO_DETAILS, WATASHIIRO_COLORS);
+    var failed = results.filter(function (r) { return !r.ok; });
+    var s = document.getElementById("summary");
+    s.className = "summary " + (failed.length ? "ng" : "ok-all");
+    s.textContent = failed.length
+      ? "✘ " + results.length + "件中 " + failed.length + "件が不合格です"
+      : "✔ すべて合格（" + results.length + "件）";
+    document.getElementById("list").innerHTML = results.map(function (r) {
+      return '<li class="' + (r.ok ? "pass" : "fail") + '"><span class="mark">' + (r.ok ? "✔ 合格" : "✘ 不合格") + "</span>" +
+        r.name.replace(/</g, "&lt;") + '<span class="detail">' + r.detail.replace(/</g, "&lt;") + "</span></li>";
+    }).join("");
+  </script>
+</body>
+</html>
