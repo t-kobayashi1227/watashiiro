@@ -12,13 +12,15 @@ export const metadata: Metadata = {
 /**
  * プレミアム会員で使える機能。
  * 元データ：data/site-settings.js（menus）。現在のサイト設定（mode: "free"）で
- * 公開中（status:"public", ready:true）の3件のみを掲載する。
+ * 公開中（status:"public", ready:true）の5件を掲載する（aisho・fufu-aishoは
+ * needsReview:"compat"が確認済みでないため非掲載。src/data/compat-profiles.ts参照）。
  */
 const FEATURES = [
   {
     title: "あの人の名字になったら？ 詳細鑑定",
     catchCopy: "名字が変わったあとの、未来のあなたを読み解きます",
     href: "/kaisei",
+    cta: "占ってみる",
     contents: [
       "名字が変わったあとのあなた",
       "新しい名字とあなたの本質の相性",
@@ -35,13 +37,29 @@ const FEATURES = [
     title: "人生の9年間のバイオリズム詳細鑑定",
     catchCopy: "9年ごとにめぐる人生の流れを、1年ずつ・1か月ずつくわしく読み解きます",
     href: "/fortune",
+    cta: "占ってみる",
     contents: ["あなたの9年サイクルの今", "これからの9年、1年ずつ（恋愛・仕事・健康）", "恋愛運・金運の9年", "9年の中の「ここぞ」の年", "月ごとの運勢", "あなたの本質と、9年の流れのつきあい方", "これからのあなたへのメッセージ"],
   },
   {
     title: "今月のわたし",
     catchCopy: "日付に合わせて自動で更新。今日・今月・来月の流れと、運気カレンダー",
     href: "/monthly",
+    cta: "占ってみる",
     contents: ["今日のわたし", "今月のわたし", "今月の恋愛運", "今月の仕事運・金運", "来月の運勢", "運気カレンダー"],
+  },
+  {
+    title: "お気に入りの人の登録",
+    catchCopy: "大切な人の生年月日を登録して、すぐに占えます（ご本人の同意のうえで保存）",
+    href: "/mypage#favorites",
+    cta: "マイページで使う",
+    contents: [] as string[],
+  },
+  {
+    title: "鑑定履歴の保存",
+    catchCopy: "読んだプレミアム鑑定を、あとから見返せます（同意のうえで保存）",
+    href: "/mypage#history",
+    cta: "マイページで使う",
+    contents: [] as string[],
   },
 ];
 
@@ -75,13 +93,15 @@ export default function PremiumPage() {
               <Reveal as="article" key={f.href} className="paper mn-card">
                 <h3>{f.title}</h3>
                 <p>{f.catchCopy}</p>
-                <ul className="pw-list">
-                  {f.contents.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
+                {f.contents.length > 0 && (
+                  <ul className="pw-list">
+                    {f.contents.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                )}
                 <Link href={f.href} className="btn-cake flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
-                  占ってみる
+                  {f.cta}
                 </Link>
               </Reveal>
             ))}
