@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CakeRim } from "@/components/cake/CakeRim";
+import { FallingBerry } from "@/components/cake/FallingBerry";
 import { PencilUnderline } from "@/components/cake/PencilUnderline";
 import { SliceFig } from "@/components/cake/SliceFig";
 import { Logo } from "@/components/layout/Logo";
@@ -13,10 +14,10 @@ export default function HomePage() {
     <>
       {/* ① ケーキの上（ホイップクリームの面） */}
       <section className="relative pb-[72px] text-center">
-        <CakeRim />
+        <CakeRim parade />
         <div className="mx-auto max-w-[760px] px-5">
           <h1 className="my-2">
-            <Logo text="わたしいろ" />
+            <Logo text="わたしいろ" hero />
           </h1>
           <PencilUnderline className="mx-auto -mt-1.5 mb-5 h-[10px] w-[120px] text-accent" />
           <p className="m-0 mb-[18px] font-head text-xs tracking-[0.32em] text-text-soft">NUMEROLOGY &amp; COLOR</p>
@@ -190,6 +191,8 @@ export default function HomePage() {
           </p>
         </div>
       </section>
+
+      <FallingBerry />
     </>
   );
 }

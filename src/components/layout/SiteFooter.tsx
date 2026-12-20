@@ -19,7 +19,7 @@ export function SiteFooter() {
         <Ornament type="flower" className="h-[18px] w-[18px]" />
       </div>
       <p className="mb-3.5 text-xl tracking-[0.2em]">
-        <Logo text="わたしいろ" className="!text-[30px]" />
+        <Logo text="わたしいろ" className="text-[30px]" />
       </p>
       <ul className="mx-auto mb-[18px] flex max-w-[640px] flex-wrap justify-center gap-x-1 gap-y-0 list-none p-0">
         {NAV.map((item) => (

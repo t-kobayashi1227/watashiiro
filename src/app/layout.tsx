@@ -37,8 +37,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja">
-      <body className={`${kleeOne.variable} ${yomogi.variable} ${zenMaru.variable}`}>
+    <html lang="ja" className={`${kleeOne.variable} ${yomogi.variable} ${zenMaru.variable}`}>
+      <body>
         <a className="skip-link" href="#main">
           本文へ移動
         </a>

@@ -39,7 +39,7 @@ export function SiteHeader() {
       <div className="mx-auto flex min-h-[60px] max-w-[1080px] items-center justify-between px-4 py-2 nav:mx-0 nav:max-w-none">
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap text-text no-underline">
           <Ornament type="berry" className="inline-flex h-[22px] w-5" />
-          <Logo text="わたしいろ" className="!m-0 !text-[26px] !tracking-[0.02em]" />
+          <Logo text="わたしいろ" className="text-[26px]" />
         </Link>
         <button
           ref={btnRef}
