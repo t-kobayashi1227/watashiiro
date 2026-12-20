@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CakeRim } from "@/components/cake/CakeRim";
 import { CakeSlices } from "@/components/cake/CakeSlices";
 import { DripEdge } from "@/components/cake/DripEdge";
+import { Edge } from "@/components/cake/Edge";
 import { FallingBerry } from "@/components/cake/FallingBerry";
 import { PencilUnderline } from "@/components/cake/PencilUnderline";
 import { SliceFig } from "@/components/cake/SliceFig";
@@ -44,7 +45,9 @@ export default function HomePage() {
       </section>
 
       {/* ② クリームの層：3つの数字 */}
-      <section className="px-5 py-16">
+      <section className="relative px-5 py-16">
+        <Edge symbolId="cloud" viewBox="0 0 120 68" side="l" top={40} />
+        <Edge symbolId="cloud" viewBox="0 0 120 68" side="r" top={260} />
         <div className="mx-auto max-w-[760px]">
           <div className="mb-7 text-center">
             <p className="m-0 mb-1.5 font-head text-xs tracking-[0.28em] text-text-soft">THREE NUMBERS</p>

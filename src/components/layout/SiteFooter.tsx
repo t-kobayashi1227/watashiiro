@@ -1,13 +1,20 @@
+"use client";
+
 /**
  * サイト共通フッター
  * 元データ：js/layout.js（buildFooter）
  */
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/layout/Logo";
 import { Ornament } from "@/components/layout/Ornament";
 import { NAV } from "@/components/layout/nav";
 
 export function SiteFooter() {
+  const pathname = usePathname();
+  /* 管理画面（admin.html相当）はサイト本体とは別デザインのため、共通フッターは出さない */
+  if (pathname?.startsWith("/admin")) return null;
+
   return (
     <footer
       className="relative mt-16 border-t border-[rgba(140,122,114,0.35)] bg-bg px-5 pb-8 pt-[52px] text-center"

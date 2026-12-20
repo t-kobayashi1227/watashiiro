@@ -235,6 +235,54 @@ body {
     overflow: hidden;
   }
 
+  /* セクションの左右にはみ出す、手描き装飾（雲・ホイップなど） */
+  .edge {
+    position: absolute;
+    width: 74px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .edge svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .edge--l {
+    left: -34px;
+  }
+  .edge--r {
+    right: -34px;
+    transform: scaleX(-1);
+  }
+  @media (min-width: 760px) {
+    .edge {
+      width: 120px;
+    }
+    .edge--l {
+      left: -20px;
+    }
+    .edge--r {
+      right: -20px;
+    }
+  }
+
+  /* 左右の装飾が、画面に入ったときにふわっと浮き上がるように現れる演出 */
+  .edge-reveal {
+    transition:
+      opacity 0.6s ease,
+      transform 0.9s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  .edge-reveal.is-hidden {
+    opacity: 0;
+    transform: scale(0.55) translateY(18px);
+  }
+  .edge--r.edge-reveal.is-hidden {
+    transform: scaleX(-1) scale(0.55) translateY(18px);
+  }
+  .edge-reveal.no-transition {
+    transition: none;
+  }
+
   .slices {
     display: block;
     width: 100%;

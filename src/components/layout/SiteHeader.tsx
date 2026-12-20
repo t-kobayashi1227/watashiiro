@@ -34,6 +34,9 @@ export function SiteHeader() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  /* 管理画面（admin.html相当）はサイト本体とは別デザインのため、共通ヘッダーは出さない */
+  if (pathname?.startsWith("/admin")) return null;
+
   return (
     <header className="sticky top-0 z-50 bg-[rgba(255,254,251,0.86)] shadow-[0_1px_0_rgba(140,122,114,0.18)] backdrop-blur-[8px] nav:flex nav:items-center nav:justify-between">
       <div className="mx-auto flex min-h-[60px] max-w-[1080px] items-center justify-between px-4 py-2 nav:mx-0 nav:max-w-none">

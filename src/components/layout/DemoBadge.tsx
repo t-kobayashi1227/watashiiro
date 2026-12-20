@@ -7,6 +7,7 @@
  * お金は一切動かない。
  */
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useShop } from "@/lib/member/useShop";
 import type { MemberStatus } from "@/lib/member/shop";
 
@@ -20,7 +21,8 @@ const STATES: { value: MemberStatus; label: string }[] = [
 
 export function DemoBadge() {
   const shop = useShop();
-  if (!shop.ready || !shop.isDemo) return null;
+  const pathname = usePathname();
+  if (!shop.ready || !shop.isDemo || pathname?.startsWith("/admin")) return null;
 
   return (
     <div className="demo-flag" role="region" aria-label="運営者用デモ">

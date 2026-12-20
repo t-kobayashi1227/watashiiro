@@ -106,6 +106,22 @@ export function CakeDefs() {
           </g>
         </symbol>
 
+        {/* 雲 */}
+        <symbol id="cloud" viewBox="0 0 120 68">
+          <path
+            d="M20 55 C10 55 3 48 5 40 C7 32 16 28 23 30 C22 19 33 11 43 15 C47 6 60 4 67 12 C75 5 87 8 90 18 C100 16 109 24 105 33 C113 35 115 45 107 49 C110 56 100 58 92 55 C85 60 30 60 20 55 Z"
+            fill="#FFFFFF"
+          />
+          <g filter="url(#pencil)" stroke="#8C7A72" strokeWidth={1.1} fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 55 C10 55 3 48 5 40 C7 32 16 28 23 30 C22 19 33 11 43 15 C47 6 60 4 67 12 C75 5 87 8 90 18 C100 16 109 24 105 33 C113 35 115 45 107 49 C110 56 100 58 92 55 C85 60 30 60 20 55 Z" />
+            <path
+              d="M21 54 C11 54 4 47 6 39.5 C8 31.5 17 27.5 24 29.5 C23 18.5 34 10.5 44 14.5 C48 5.5 61 3.5 68 11.5"
+              opacity={0.35}
+              transform="translate(.8 .6)"
+            />
+          </g>
+        </symbol>
+
         {/* スポンジ */}
         <symbol id="sponge" viewBox="0 0 48 48">
           <path d="M5 16 L43 16 L43 42 L5 42 Z" fill="#F3E3C9" />
