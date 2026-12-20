@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { CakeRim } from "@/components/cake/CakeRim";
+import { CakeSlices } from "@/components/cake/CakeSlices";
+import { DripEdge } from "@/components/cake/DripEdge";
 import { FallingBerry } from "@/components/cake/FallingBerry";
 import { PencilUnderline } from "@/components/cake/PencilUnderline";
 import { SliceFig } from "@/components/cake/SliceFig";
 import { Logo } from "@/components/layout/Logo";
+import { Reveal } from "@/components/ui/Reveal";
 import { Palette } from "@/components/zukan/Palette";
 import { listAll } from "@/lib/content";
 
@@ -54,7 +57,7 @@ export default function HomePage() {
           </div>
           <SliceFig />
           <ul className="m-0 grid gap-4 p-0 list-none">
-            <li className="paper grid grid-cols-[48px_1fr] items-start gap-3.5 px-[18px] pb-4 pt-[18px]">
+            <Reveal as="li" className="paper grid grid-cols-[48px_1fr] items-start gap-3.5 px-[18px] pb-4 pt-[18px]">
               <svg viewBox="0 0 64 50" className="h-12 w-12" aria-hidden="true">
                 <use href="#rosette" />
               </svg>
@@ -63,8 +66,12 @@ export default function HomePage() {
                 <strong className="block font-head text-lg font-semibold">周りから見たあなた</strong>
                 <p className="mt-1 text-[15px] leading-[1.8] text-text-soft">人に見せている自分や、社会の中でのあなた。名前から導きます。</p>
               </div>
-            </li>
-            <li className="paper grid grid-cols-[48px_1fr] items-start gap-3.5 px-[18px] pb-4 pt-[18px]" style={{ transform: "rotate(-.4deg)" }}>
+            </Reveal>
+            <Reveal
+              as="li"
+              className="paper grid grid-cols-[48px_1fr] items-start gap-3.5 px-[18px] pb-4 pt-[18px]"
+              style={{ transform: "rotate(-.4deg)" }}
+            >
               <svg viewBox="0 0 50 52" className="h-12 w-12" aria-hidden="true">
                 <use href="#slice" />
               </svg>
@@ -75,8 +82,12 @@ export default function HomePage() {
                   知らず知らずのうちに身についた、ものごとの受けとめ方。名前の頭文字から導きます。
                 </p>
               </div>
-            </li>
-            <li className="paper grid grid-cols-[48px_1fr] items-start gap-3.5 px-[18px] pb-4 pt-[18px]" style={{ transform: "rotate(.35deg)" }}>
+            </Reveal>
+            <Reveal
+              as="li"
+              className="paper grid grid-cols-[48px_1fr] items-start gap-3.5 px-[18px] pb-4 pt-[18px]"
+              style={{ transform: "rotate(.35deg)" }}
+            >
               <svg viewBox="0 0 48 48" className="h-12 w-12" aria-hidden="true">
                 <use href="#sponge" />
               </svg>
@@ -85,10 +96,12 @@ export default function HomePage() {
                 <strong className="block font-head text-lg font-semibold">生まれ持った、あなたの本質</strong>
                 <p className="mt-1 text-[15px] leading-[1.8] text-text-soft">心のいちばん奥にある本心。生年月日から導くので、誕生日だけでもわかります。</p>
               </div>
-            </li>
+            </Reveal>
           </ul>
         </div>
       </section>
+
+      <DripEdge seed={1} />
 
       {/* ③ スポンジの層：11の数字と色 */}
       <section className="sponge-bg px-5 py-16">
@@ -110,6 +123,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      <CakeSlices />
+
       {/* ④ 入口 */}
       <section className="px-5 pb-16 pt-10">
         <div className="mx-auto max-w-[760px]">
@@ -118,7 +133,7 @@ export default function HomePage() {
             <h2 className="text-[clamp(23px,6vw,28px)] font-head">どちらから はじめますか</h2>
           </div>
           <div className="grid gap-[18px] nav:grid-cols-2">
-            <div className="paper px-5 pb-[22px] pt-[26px] text-center">
+            <Reveal as="div" className="paper flex flex-col px-5 pb-[22px] pt-[26px] text-center">
               <svg viewBox="0 0 60 66" className="mx-auto mb-2 block h-[76px] w-[76px]" aria-hidden="true">
                 <use href="#berry" />
               </svg>
@@ -128,11 +143,14 @@ export default function HomePage() {
                 <br />
                 A・B・C の3つの数字と色を。
               </p>
-              <Link href="/diagnosis" className="btn-cake flex min-h-[52px] items-center justify-center bg-berry-milk px-7 text-text">
+              <Link
+                href="/diagnosis"
+                className="btn-cake mt-auto flex min-h-[52px] items-center justify-center bg-berry-milk px-7 text-text"
+              >
                 総合診断へ
               </Link>
-            </div>
-            <div className="paper px-5 pb-[22px] pt-[26px] text-center">
+            </Reveal>
+            <Reveal as="div" className="paper flex flex-col px-5 pb-[22px] pt-[26px] text-center">
               <svg viewBox="0 0 24 96" className="mx-auto mb-2 block h-[76px] w-[20px]" aria-hidden="true">
                 <use href="#candle" />
               </svg>
@@ -142,11 +160,11 @@ export default function HomePage() {
                 <br />
                 バースデーカラーを。
               </p>
-              <Link href="/birthday" className="btn-cake flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
+              <Link href="/birthday" className="btn-cake mt-auto flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
                 誕生日診断へ
               </Link>
-            </div>
-            <div className="paper px-5 pb-[22px] pt-[26px] text-center">
+            </Reveal>
+            <Reveal as="div" className="paper flex flex-col px-5 pb-[22px] pt-[26px] text-center">
               <svg viewBox="0 0 50 52" className="mx-auto mb-2 block h-[76px] w-[76px]" aria-hidden="true">
                 <use href="#slice" />
               </svg>
@@ -156,11 +174,11 @@ export default function HomePage() {
                 <br />
                 年・月・日の運勢を。
               </p>
-              <Link href="/fortune" className="btn-cake flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
+              <Link href="/fortune" className="btn-cake mt-auto flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
                 運勢をみる
               </Link>
-            </div>
-            <div className="paper px-5 pb-[22px] pt-[26px] text-center">
+            </Reveal>
+            <Reveal as="div" className="paper flex flex-col px-5 pb-[22px] pt-[26px] text-center">
               <svg viewBox="0 0 64 50" className="mx-auto mb-2 block h-[76px] w-[76px]" aria-hidden="true">
                 <use href="#rosette" />
               </svg>
@@ -170,13 +188,18 @@ export default function HomePage() {
                 <br />
                 今のあなたと、未来のあなたを読み解きます。
               </p>
-              <Link href="/kaisei" className="btn-cake flex min-h-[52px] items-center justify-center bg-berry-milk px-7 text-text">
+              <Link
+                href="/kaisei"
+                className="btn-cake mt-auto flex min-h-[52px] items-center justify-center bg-berry-milk px-7 text-text"
+              >
                 未来のわたしを占ってみる
               </Link>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
+
+      <DripEdge seed={2} />
 
       {/* ⑤ 免責 */}
       <section className="sponge-bg px-5 pb-14 pt-10">

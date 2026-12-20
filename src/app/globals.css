@@ -189,6 +189,67 @@ body {
       1px 2px 0 rgba(140, 122, 114, 0.12);
   }
 
+  /* 数字の丸球が、画面に入ったときにふわっと浮き上がるように現れる演出 */
+  .reveal-pop {
+    transition:
+      opacity 0.8s ease,
+      transform 0.9s cubic-bezier(0.2, 1.3, 0.4, 1),
+      filter 0.9s ease;
+  }
+  .reveal-pop.is-hidden {
+    opacity: 0;
+    transform: scale(0.6);
+    filter: blur(3px);
+  }
+  .reveal-pop.no-transition {
+    transition: none;
+  }
+
+  /* カードが、画面に入ったときにふわっと浮き上がるように現れる演出 */
+  .reveal-card {
+    transition:
+      opacity 0.7s ease,
+      transform 0.7s ease;
+  }
+  .reveal-card.is-hidden {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  .reveal-card.no-transition {
+    transition: none;
+  }
+
+  .drip {
+    display: block;
+    width: 100%;
+    height: 48px;
+    margin-bottom: -2px;
+    position: relative;
+    z-index: 2;
+    background-color: var(--color-sponge);
+  }
+  .drip svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .slices {
+    display: block;
+    width: 100%;
+    height: 78px;
+    position: relative;
+    z-index: 2;
+    background: linear-gradient(var(--color-sponge) 0 26%, var(--color-bg) 26% 100%);
+  }
+  .slices svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
   .sponge-bg {
     background-color: var(--color-sponge);
     background-image:
@@ -1316,6 +1377,355 @@ body {
     width: 100%;
     height: 100%;
     filter: drop-shadow(0 1px 0 rgba(140, 122, 114, 0.35));
+  }
+
+  /* ---------- 会員まわりの試作（ペイウォール・マイページ・運営者用デモ） 元: css/cake.css ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 0 28px;
+    border-radius: 999px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn--primary {
+    background: var(--color-accent-strong);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(154, 79, 108, 0.25);
+  }
+  .btn--primary:hover {
+    background: #874260;
+    color: #fff;
+  }
+  .btn--ghost {
+    background: var(--color-card);
+    color: var(--color-accent-strong);
+    border-color: var(--color-accent);
+  }
+  .btn--ghost:hover {
+    background: var(--color-pink-soft);
+    color: var(--color-accent-strong);
+  }
+  .btn--block {
+    width: 100%;
+  }
+  .btn-row {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @variant nav {
+    .btn-row {
+      flex-direction: row;
+      justify-content: center;
+    }
+  }
+
+  .prem-area {
+    margin-top: 18px;
+  }
+  .paywall {
+    position: relative;
+    margin-top: 18px;
+    border-radius: 24px 28px 22px 30px;
+    overflow: hidden;
+    border: 1px solid #e6cfc9;
+    background: #fff;
+  }
+  .pw-blur {
+    padding: 26px 24px 0;
+    display: grid;
+    gap: 10px;
+    filter: blur(3px);
+    opacity: 0.6;
+  }
+  .pw-blur span {
+    display: block;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, #f3d6d1, #efe2d3);
+  }
+  .pw-blur span:nth-child(2) {
+    width: 86%;
+  }
+  .pw-blur span:nth-child(3) {
+    width: 92%;
+  }
+  .pw-blur span:nth-child(4) {
+    width: 70%;
+  }
+  .pw-blur span:nth-child(5) {
+    width: 80%;
+  }
+  .pw-body {
+    position: relative;
+    margin-top: -30px;
+    padding: 34px 20px 22px;
+    text-align: center;
+    background: linear-gradient(rgba(255, 255, 255, 0), #fff 28px, #fffaf8);
+  }
+  .pw-title {
+    font-family: var(--font-head);
+    font-weight: 600;
+    font-size: 19px;
+    margin: 6px 0 12px;
+  }
+  .pw-sub {
+    font-family: var(--font-head);
+    color: var(--color-text-soft);
+    margin: -4px 0 12px;
+    line-height: 1.9;
+  }
+  .pw-note {
+    font-size: 14px;
+    color: var(--color-text-soft);
+    margin: 2px 0 14px;
+  }
+  .pw-fine {
+    font-size: 12.5px;
+    color: var(--color-text-soft);
+    line-height: 1.8;
+    margin: 12px auto 0;
+    max-width: 360px;
+  }
+  .pw-fine a {
+    margin-left: 0.4em;
+  }
+  .pw-what {
+    max-width: 380px;
+    margin: 0 auto 14px;
+    text-align: left;
+  }
+  .pw-state {
+    font-size: 14.5px;
+    background: var(--color-champagne-soft);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin: 10px auto;
+    max-width: 380px;
+  }
+  .pw-state--warn {
+    background: #fbe9e4;
+    color: #7e3b33;
+  }
+
+  .co-card {
+    display: block;
+    padding: 22px 20px;
+    text-align: center;
+  }
+  .co-card h3 {
+    font-family: var(--font-head);
+    font-size: 20px;
+    margin: 4px 0 12px;
+  }
+  .co-dl {
+    margin: 0 auto 12px;
+    max-width: 360px;
+    text-align: left;
+    display: grid;
+    gap: 6px;
+  }
+  .co-dl > div {
+    display: grid;
+    grid-template-columns: 7.2em 1fr;
+    border-bottom: 1px dashed var(--color-line);
+    padding: 6px 0;
+  }
+  .co-dl dt {
+    color: var(--color-text-soft);
+    font-size: 14px;
+  }
+  .co-dl dd {
+    margin: 0;
+    font-weight: 700;
+  }
+  .co-dl.pw-terms dd {
+    font-weight: 500;
+    font-size: 14.5px;
+  }
+
+  .agree {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    justify-content: center;
+    text-align: left;
+    max-width: 380px;
+    margin: 14px auto;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+  .agree input {
+    width: 20px;
+    height: 20px;
+    margin-top: 3px;
+    flex: none;
+    accent-color: var(--color-accent-strong);
+  }
+
+  .demo-badge {
+    display: inline-block;
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #7a4b12;
+    background: #fff1d6;
+    border: 1px dashed #d9a55a;
+    border-radius: 999px;
+    padding: 3px 12px;
+  }
+  .paywall > .demo-badge {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    white-space: nowrap;
+  }
+  .demo-flag {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 60;
+    display: flex;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #7a4b12;
+    background: #fff1d6;
+    border: 1px dashed #d9a55a;
+    border-radius: 999px;
+    padding: 3px 6px 3px 12px;
+    max-width: calc(100vw - 24px);
+  }
+  .demo-flag select {
+    font: inherit;
+    font-size: 12px;
+    border: 1px solid #d9a55a;
+    background: #fff;
+    border-radius: 999px;
+    padding: 2px 8px;
+    min-height: 28px;
+    max-width: 150px;
+  }
+  .demo-flag a,
+  .demo-flag button {
+    font: inherit;
+    font-size: 12px;
+    border: 1px solid #d9a55a;
+    background: #fff;
+    color: inherit;
+    border-radius: 999px;
+    padding: 2px 8px;
+    min-height: 28px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  /* ---------- マイページ 元: css/cake.css（.my- / .fav- / .hist- 系） ---------- */
+  .my-card h2 {
+    font-family: var(--font-head);
+    font-size: 21px;
+    margin: 0 0 12px;
+    text-align: center;
+  }
+  .my-state {
+    font-family: var(--font-head);
+    font-weight: 600;
+    color: var(--color-accent-strong);
+    text-align: center;
+  }
+  .my-cancel {
+    margin-top: 14px;
+  }
+  .link-btn {
+    font: inherit;
+    font-size: 14px;
+    background: none;
+    border: 0;
+    color: var(--color-accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    min-height: 40px;
+    padding: 4px 6px;
+  }
+  .link-btn--del {
+    color: #8c5a55;
+  }
+  .consent {
+    text-align: left;
+  }
+  .fav-list,
+  .hist-list {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    display: grid;
+    gap: 10px;
+  }
+  .fav,
+  .hist {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    border-bottom: 1px dashed var(--color-line);
+    padding-bottom: 10px;
+  }
+  .hist {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .fav-body,
+  .hist > div:first-child {
+    display: grid;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .fav-body small,
+  .hist small {
+    color: var(--color-text-soft);
+    font-size: 13px;
+  }
+  .fav-self {
+    font-size: 11.5px;
+    font-weight: 700;
+    background: var(--color-champagne-soft);
+    border-radius: 999px;
+    padding: 1px 8px;
+    margin-left: 6px;
+  }
+  .fav-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    margin-left: -6px;
+  }
+  .fav-form label {
+    display: block;
+    margin-bottom: 12px;
+  }
+  .del-zone {
+    margin-top: 6px;
   }
 }
 

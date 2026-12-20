@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NumBadge, ColorName, DraftBadge } from "@/components/ui/NumBadge";
 import { DetailList } from "@/components/ui/DetailList";
+import { Reveal } from "@/components/ui/Reveal";
 import { POSITIONS } from "@/lib/content";
 import type { FreeResult, PositionKey } from "@/types/watashiiro";
 
@@ -12,7 +13,8 @@ export function ResultCard({ posKey, free, index }: { posKey: PositionKey; free:
   const P = POSITIONS[posKey];
   const tilt = index === 1 ? "rotate(-.35deg)" : index === 2 ? "rotate(.3deg)" : undefined;
   return (
-    <article
+    <Reveal
+      as="article"
       className="paper relative overflow-hidden px-5 pb-[18px] pt-[22px]"
       style={{ ["--c" as string]: free.hex, transform: tilt }}
     >
@@ -45,6 +47,6 @@ export function ResultCard({ posKey, free, index }: { posKey: PositionKey; free:
           数字図鑑で「{free.number}」を見る
         </Link>
       </p>
-    </article>
+    </Reveal>
   );
 }

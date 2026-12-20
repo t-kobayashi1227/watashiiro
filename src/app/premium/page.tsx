@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/cake/PageHero";
 import { CrownIcon } from "@/components/premium/CrownIcon";
+import { Reveal } from "@/components/ui/Reveal";
 
 export const metadata: Metadata = {
   title: "わたしいろプレミアム｜わたしいろ",
@@ -52,7 +53,7 @@ export default function PremiumPage() {
       <PageHero kicker="PREMIUM" title="わたしいろプレミアム" lead="もっと深く、わたしを知りたい。" />
       <section className="px-5 pt-6">
         <div className="mx-auto max-w-[760px]">
-          <section className="paper prem-frame plan-card" id="plan" aria-labelledby="h-plan">
+          <Reveal as="section" className="paper prem-frame plan-card" id="plan" aria-labelledby="h-plan">
             <CrownIcon />
             <p className="m-0 text-xs tracking-[0.3em] text-text-soft">PREMIUM</p>
             <h2 id="h-plan">わたしいろプレミアム</h2>
@@ -62,7 +63,7 @@ export default function PremiumPage() {
               無料で公開しています。
             </p>
             <p className="text-sm text-text-soft">下の「プレミアム鑑定でできること」から、気になる鑑定をお楽しみください。</p>
-          </section>
+          </Reveal>
 
           <div className="mb-7 mt-11 text-center">
             <p className="m-0 mb-1.5 font-head text-xs tracking-[0.28em] text-text-soft">FOR MEMBERS</p>
@@ -71,7 +72,7 @@ export default function PremiumPage() {
           </div>
           <div className="mn-list">
             {FEATURES.map((f) => (
-              <article key={f.href} className="paper mn-card">
+              <Reveal as="article" key={f.href} className="paper mn-card">
                 <h3>{f.title}</h3>
                 <p>{f.catchCopy}</p>
                 <ul className="pw-list">
@@ -82,19 +83,19 @@ export default function PremiumPage() {
                 <Link href={f.href} className="btn-cake flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
                   占ってみる
                 </Link>
-              </article>
+              </Reveal>
             ))}
           </div>
           <p className="mt-4 text-center text-sm text-text-soft">これから追加されるプレミアム鑑定も、追加料金なしでお楽しみいただけます。</p>
 
-          <section className="paper free-card" aria-labelledby="h-free">
+          <Reveal as="section" className="paper free-card" aria-labelledby="h-free">
             <h2 id="h-free">会員登録なしで、ずっと無料</h2>
             <ul className="pw-points pw-points--plain">
               {FREE.map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>
-          </section>
+          </Reveal>
         </div>
       </section>
     </>

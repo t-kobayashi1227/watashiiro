@@ -8,11 +8,24 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BirthSelects } from "@/components/diagnosis/BirthSelects";
 import { ErrorBox } from "@/components/diagnosis/ErrorBox";
 import { TriangleCompare } from "@/components/kaisei/TriangleCompare";
-import { PremiumSections } from "@/components/premium/PremiumSections";
+import { PaywallArea } from "@/components/premium/PaywallArea";
 import { normalizeName, parseBirth, calcA, calcB, calcC, type ParsedBirth } from "@/lib/numerology";
 import { getFree, POSITIONS } from "@/lib/content";
 import { build as buildKaiseiPremium } from "@/lib/premium/kaisei-premium";
+import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { FreeResult, NumerologyNumber, PositionKey } from "@/types/watashiiro";
+
+const KAISEI_CONTENTS = [
+  "名字が変わったあとのあなた",
+  "新しい名字とあなたの本質の相性",
+  "新しい名字で花ひらく魅力",
+  "仕事と働き方の変化",
+  "恋愛運・金運の流れ",
+  "旧姓と新姓、それぞれの魅力",
+  "結婚や新生活のタイミング",
+  "未来のあなたを彩るカラー",
+  "未来のあなたへのメッセージ",
+];
 
 type Invalid = { before?: boolean; after?: boolean; given?: boolean; date?: boolean; confirm?: boolean };
 
@@ -147,6 +160,7 @@ export function KaiseiForm() {
   const [invalid, setInvalid] = useState<Invalid>({});
   const [result, setResult] = useState<Computed | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const store = useMemberStore();
 
   useEffect(() => {
     if (result) {
@@ -154,6 +168,28 @@ export function KaiseiForm() {
       titleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [result]);
+
+  /* 鑑定履歴の「もう一度ひらく」・お気に入りからの移動で、入力を復元する */
+  useEffect(() => {
+    if (!store.ready) return;
+    const input = store.readPrefill("/kaisei");
+    if (!input) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBefore(input.before ?? "");
+    setAfter(input.after ?? "");
+    setGiven(input.given ?? "");
+    setYear(input.year ?? "");
+    setMonth(input.month ?? "");
+    setDay(input.day ?? "");
+    setConfirm(true);
+    try {
+      const birth = parseBirth(input.year, input.month, input.day);
+      setResult(compute({ given: input.given ?? "", before: input.before ?? "", after: input.after ?? "", birth }));
+    } catch {
+      /* 入力欄への反映だけ行い、再計算はあきらめる */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.ready]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -329,7 +365,15 @@ export function KaiseiForm() {
               <p>そして、あなたの生まれ持った本質と新しい名字の組み合わせから見えてきたのは……</p>
               <p className="teaser-free">{prem.teaser}</p>
             </div>
-            <PremiumSections title="あの人の名字になったら？ 詳細鑑定" sections={prem.sections} />
+            <PaywallArea
+              menuId="kaisei-premium"
+              title="あの人の名字になったら？ 詳細鑑定"
+              sections={prem.sections}
+              contents={KAISEI_CONTENTS}
+              page="/kaisei"
+              recordLabel={`${result.before} ${result.given} → ${result.after} ${result.given}（${result.birth.year}年${result.birth.month}月${result.birth.day}日生まれ）`}
+              recordInput={{ before: result.before, after: result.after, given: result.given, year: String(result.birth.year), month: String(result.birth.month), day: String(result.birth.day) }}
+            />
 
             <div className="result-actions mt-8 text-center">
               <button type="button" className="btn-cake inline-flex min-h-[52px] items-center justify-center bg-bg px-7 text-text" onClick={handleReset}>

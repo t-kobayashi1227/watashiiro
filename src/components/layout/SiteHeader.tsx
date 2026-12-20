@@ -79,11 +79,10 @@ export function SiteHeader() {
                   href={item.href}
                   aria-current={isCurrent ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`flex min-h-12 items-center border-b border-dashed border-line px-2 text-text no-underline nav:min-h-0 nav:border-0 nav:px-[9px] nav:text-sm nav:whitespace-nowrap ${
-                    isCurrent ? "font-bold text-accent-strong" : ""
+                  className={`flex min-h-12 items-center border-b border-dashed border-line px-2 no-underline nav:min-h-0 nav:border-0 nav:px-[9px] nav:text-sm nav:whitespace-nowrap ${
+                    isCurrent ? "font-bold text-accent-strong" : "text-text"
                   }`}
                 >
-                  {isCurrent && <span className="mr-2 text-xs">・</span>}
                   {item.label}
                 </Link>
               </li>

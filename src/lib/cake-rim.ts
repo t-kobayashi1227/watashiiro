@@ -21,6 +21,11 @@ export interface RimGeometry {
 
 export interface ParadeItem { id: ParadeAnimal; left: number; top: number; width: number }
 
+export interface DripGeometry { d: string }
+
+export interface SliceItem { x: number; y: number; w: number; h: number; rotCx: number; rotCy: number; rot: number }
+export interface SliceGeometry { line: string; items: SliceItem[] }
+
 /** 毎回同じ形になる「でたらめ」（手描きの不揃いさ用） */
 function rng(seed: number) {
   let s = seed;
@@ -85,6 +90,48 @@ export function buildRim(W: number, H: number): RimGeometry {
   rosettes.reverse();
 
   return { sky, strokes, shade, line, candles, rosettes };
+}
+
+/** クリームのたれ（スポンジとの境目）。seedを変えると、ページごとに違う形になる */
+export function buildDrip(W: number, H: number, seed: number): DripGeometry {
+  const r = rng(seed * 97 + 5);
+  let d = `M-4 -4 H${round(W + 4)} V${round(10 + r() * 4)}`;
+  let x = W + 4;
+  while (x > -4) {
+    const seg = 26 + r() * 46;
+    const nx = Math.max(-4, x - seg);
+    if (r() < 0.42 && seg > 34) {
+      const cx = (x + nx) / 2;
+      const L = 20 + r() * (H - 26);
+      const hw = 5 + r() * 4;
+      d += ` Q${round(x - 5)} ${round(13 + r() * 3)} ${round(cx + hw)} 17`;
+      d += ` C${round(cx + hw)} ${round(L * 0.7)} ${round(cx + hw * 1.1)} ${round(L)} ${round(cx)} ${round(L)}`;
+      d += ` C${round(cx - hw * 1.1)} ${round(L)} ${round(cx - hw)} ${round(L * 0.7)} ${round(cx - hw)} 17`;
+      d += ` Q${round(nx + 5)} ${round(13 + r() * 3)} ${round(nx)} ${round(11 + r() * 3)}`;
+    } else {
+      d += ` Q${round((x + nx) / 2)} ${round(9 + r() * 10)} ${round(nx)} ${round(10 + r() * 4)}`;
+    }
+    x = nx;
+  }
+  d += " L-4 -4 Z";
+  return { d };
+}
+
+/** スポンジからクリームへ戻る境目の、いちごの断面の列 */
+export function buildSlices(W: number, H: number, seed = 23): SliceGeometry {
+  const r = rng(seed);
+  const y0 = H * 0.26;
+  const line = `M-4 ${round(y0)} C${round(W * 0.3)} ${round(y0 - 3)} ${round(W * 0.7)} ${round(y0 + 3)} ${round(W + 4)} ${round(y0)}`;
+
+  const items: SliceItem[] = [];
+  for (let x = 8 + r() * 10; x < W - 10; x += 58 + r() * 26) {
+    const w = 34 + r() * 10;
+    const rot = -12 + r() * 24;
+    const y = y0 + 6 + r() * 6;
+    items.push({ x: round(x), y: round(y), w: round(w), h: round(w * 1.04), rotCx: round(x + w / 2), rotCy: round(y0 + 6 + w / 2), rot: round(rot) });
+  }
+
+  return { line, items };
 }
 
 const PARADE_WIDE: [number, ParadeAnimal][] = [

@@ -3,6 +3,7 @@ import { Klee_One, Yomogi, Zen_Maru_Gothic } from "next/font/google";
 import { CakeDefs } from "@/components/cake/CakeDefs";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { DemoBadge } from "@/components/layout/DemoBadge";
 import "./globals.css";
 
 const kleeOne = Klee_One({
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        <DemoBadge />
       </body>
     </html>
   );

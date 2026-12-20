@@ -8,13 +8,16 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BirthSelects } from "@/components/diagnosis/BirthSelects";
 import { ErrorBox } from "@/components/diagnosis/ErrorBox";
 import { BioHeadCard } from "@/components/fortune/BioHeadCard";
-import { PremiumSections } from "@/components/premium/PremiumSections";
+import { PaywallArea } from "@/components/premium/PaywallArea";
 import { Calendar } from "@/components/monthly/Calendar";
 import { parseBirth, calcC, calcDayBio, type ParsedBirth } from "@/lib/numerology";
 import { getBio } from "@/lib/content";
 import { build as buildMonthlyPremium } from "@/lib/premium/monthly-premium";
 import { siteConfig } from "@/lib/config";
+import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { NumerologyNumber } from "@/types/watashiiro";
+
+const MONTHLY_CONTENTS = ["今日のわたし", "今月のわたし", "今月の恋愛運", "今月の仕事運・金運", "来月の運勢", "運気カレンダー"];
 
 function todayObj() {
   const d = new Date();
@@ -30,12 +33,30 @@ export function MonthlyForm() {
   /* new Date() はプリレンダー時に評価できないため、マウント後にクライアント側だけで読む */
   const [t, setT] = useState<{ y: number; m: number; d: number } | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const store = useMemberStore();
 
   useEffect(() => {
     /* new Date() はプリレンダー時に評価できないため、マウント後にクライアント側だけで読む（Next.jsの推奨対応） */
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setT(todayObj());
   }, []);
+
+  /* 鑑定履歴・お気に入りの「今月の運勢」で戻ってきたときに、入力を復元する */
+  useEffect(() => {
+    if (!store.ready) return;
+    const input = store.readPrefill("/monthly");
+    if (!input) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setYear(input.year ?? "");
+    setMonth(input.month ?? "");
+    setDay(input.day ?? "");
+    try {
+      setMe(parseBirth(input.year, input.month, input.day));
+    } catch {
+      /* 入力欄への反映だけ行い、再計算はあきらめる */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.ready]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -109,7 +130,15 @@ export function MonthlyForm() {
               <p className="teaser-free">{prem.teaser}</p>
             </div>
 
-            <PremiumSections title="今月のわたし" sections={prem.sections} />
+            <PaywallArea
+              menuId="monthly"
+              title="今月のわたし"
+              sections={prem.sections}
+              contents={MONTHLY_CONTENTS}
+              page="/monthly"
+              recordLabel={`${me.year}年${me.month}月${me.day}日生まれ`}
+              recordInput={{ year: String(me.year), month: String(me.month), day: String(me.day) }}
+            />
 
             {/* 運気カレンダー（クリックで日ごとの流れが見られる。元データ：js/premium/monthly-premium.js の calendar） */}
             <div className="prem-sections" style={{ marginTop: 18 }}>

@@ -10,7 +10,7 @@ import { NAV } from "@/components/layout/nav";
 export function SiteFooter() {
   return (
     <footer
-      className="relative mt-0 border-t border-[rgba(140,122,114,0.35)] bg-bg px-5 pb-8 pt-[52px] text-center"
+      className="relative mt-16 border-t border-[rgba(140,122,114,0.35)] bg-bg px-5 pb-8 pt-[52px] text-center"
       style={{ boxShadow: "inset 0 6px 0 #FFF, inset 0 7px 0 rgba(140,122,114,.2)" }}
     >
       <div className="mb-2.5 flex justify-center gap-3 text-accent">

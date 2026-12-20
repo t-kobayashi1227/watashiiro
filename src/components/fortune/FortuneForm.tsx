@@ -9,11 +9,22 @@ import { BirthSelects } from "@/components/diagnosis/BirthSelects";
 import { ErrorBox } from "@/components/diagnosis/ErrorBox";
 import { BioHeadCard, MasterNote } from "@/components/fortune/BioHeadCard";
 import { CycleChart } from "@/components/fortune/CycleChart";
-import { PremiumSections } from "@/components/premium/PremiumSections";
+import { PaywallArea } from "@/components/premium/PaywallArea";
 import { parseBirth, calcYearBio, calcSocialBio, calcDayBio, calcC, type ParsedBirth } from "@/lib/numerology";
 import { getBio } from "@/lib/content";
 import { build as buildBiorhythmPremium } from "@/lib/premium/biorhythm-premium";
+import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { NumerologyNumber } from "@/types/watashiiro";
+
+const BIORHYTHM_CONTENTS = [
+  "あなたの9年サイクルの今",
+  "これからの9年、1年ずつ（恋愛・仕事・健康）",
+  "恋愛運・金運の9年",
+  "9年の中の「ここぞ」の年",
+  "月ごとの運勢",
+  "あなたの本質と、9年の流れのつきあい方",
+  "これからのあなたへのメッセージ",
+];
 
 function todayStr(): string {
   const d = new Date();
@@ -56,6 +67,7 @@ export function FortuneForm() {
   const [me, setMe] = useState<ParsedBirth | null>(null);
   const [dayInput, setDayInput] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const store = useMemberStore();
 
   useEffect(() => {
     /* new Date() はプリレンダー時に評価できないため、マウント後にクライアント側だけで読む（Next.jsの推奨対応） */
@@ -65,6 +77,24 @@ export function FortuneForm() {
     setTargetYear(String(y));
     setDayInput(todayStr());
   }, []);
+
+  /* 鑑定履歴の「もう一度ひらく」で戻ってきたときに、入力を復元する */
+  useEffect(() => {
+    if (!store.ready) return;
+    const input = store.readPrefill("/fortune");
+    if (!input) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setYear(input.year ?? "");
+    setMonth(input.month ?? "");
+    setDay(input.day ?? "");
+    if (input.targetYear) setTargetYear(input.targetYear);
+    try {
+      setMe(parseBirth(input.year, input.month, input.day));
+    } catch {
+      /* 入力欄への反映だけ行い、再計算はあきらめる */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.ready]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -200,7 +230,15 @@ export function FortuneForm() {
               <p>ここまでは、{Y}年のあらすじ。ここから先は、9年間を1年ずつ、恋愛・仕事・健康まで読み解きます。</p>
               <p className="teaser-free">{prem.teaser}</p>
             </div>
-            <PremiumSections title="人生の9年間のバイオリズム詳細鑑定" sections={prem.sections} />
+            <PaywallArea
+              menuId="biorhythm-9"
+              title="人生の9年間のバイオリズム詳細鑑定"
+              sections={prem.sections}
+              contents={BIORHYTHM_CONTENTS}
+              page="/fortune"
+              recordLabel={`${me.year}年${me.month}月${me.day}日生まれ・${Y}年`}
+              recordInput={{ year: String(me.year), month: String(me.month), day: String(me.day), targetYear: String(Y) }}
+            />
 
             <div className="result-actions mt-8 text-center">
               <button
