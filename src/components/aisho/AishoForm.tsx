@@ -15,7 +15,8 @@ import { PaywallArea } from "@/components/premium/PaywallArea";
 import { NumBadge } from "@/components/ui/NumBadge";
 import { parseBirth, calcC, type ParsedBirth } from "@/lib/numerology";
 import { getFree } from "@/lib/content";
-import { build as buildAishoPremium, TITLES as AISHO_TITLES } from "@/lib/premium/aisho-premium";
+import { AISHO_TITLES } from "@/lib/premium/titles";
+import { useReading } from "@/lib/premium/useReading";
 import { useShop } from "@/lib/member/useShop";
 import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { NumerologyNumber } from "@/types/watashiiro";
@@ -83,6 +84,8 @@ export function AishoForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready]);
 
+  const reading = useReading("aisho", result && { me: result.me, partner: result.partner, thisYear: new Date().getFullYear() }, shop);
+
   if (!shop.canShowDraft) {
     return (
       <section className="px-5 pt-7">
@@ -126,8 +129,6 @@ export function AishoForm() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const prem = result ? buildAishoPremium({ me: { birth: result.me }, partner: { birth: result.partner }, thisYear: new Date().getFullYear() }) : null;
-
   return (
     <>
       <section className="px-5 pt-2">
@@ -162,12 +163,12 @@ export function AishoForm() {
             <button type="submit" className="btn-cake block min-h-[52px] w-full bg-berry-milk px-7 text-text">
               ふたりの相性をみる
             </button>
-            <p className="mt-4 text-center text-sm text-text-soft">入力内容はこの画面の中だけで計算し、保存・送信しません。</p>
+            <p className="mt-4 text-center text-sm text-text-soft">鑑定文をつくるため、入力内容をわたしいろのサーバーへ送ります。サーバーには保存しません。</p>
           </form>
         </div>
       </section>
 
-      {result && prem && (
+      {result && (
         <section className="sponge-bg -mx-5 mt-0 px-5 pb-14 pt-8">
           <div className="mx-auto max-w-[760px]">
             <div className="mb-7 text-center">
@@ -187,14 +188,15 @@ export function AishoForm() {
 
             <div className="teaser">
               <p className="teaser-h">ふたりの数字と色から見えてきたのは……</p>
-              <p className="teaser-free">{prem.teaser}</p>
+              <p className="teaser-free">{reading.data?.teaser ?? "…"}</p>
               <p>惹かれ合う理由、すれ違いやすいポイント、仲直りのヒントまで、ここから先で読み解きます。</p>
             </div>
 
             <PaywallArea
               menuId="aisho"
               title="好きな人との相性徹底鑑定"
-              sections={prem.sections}
+              shop={shop}
+              reading={reading}
               contents={AISHO_TITLES}
               page="/aisho"
               recordLabel={`${result.me.year}年${result.me.month}月${result.me.day}日生まれ ＆ ${result.partner.year}年${result.partner.month}月${result.partner.day}日生まれ`}

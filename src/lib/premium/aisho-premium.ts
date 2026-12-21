@@ -4,28 +4,19 @@
  * ・ふたりの本質（バースデーカラーナンバー）をもとに、事実と独自解釈を組み合わせる
  * ・事実：タイプ、長所、かげの面、色の表、2つの数字の関係、バイオリズム
  * ・独自解釈：src/data/compat-profiles.ts の interp（ip()で印）。reviewedがfalseのあいだは
- *   一般公開しない（src/lib/member/shop.ts の canShowDraft 参照）
+ *   一般公開しない（src/lib/premium/access.ts の canServeDraft 参照）
  * ・相性のパーセントや点数は出さない
  */
+import "server-only";
 import { esc } from "@/lib/esc";
-import { getFree, getBio, getColor } from "@/lib/content";
+import { getFree, getColor } from "@/lib/content";
+import { getPaidBio as getBio } from "@/lib/premium/paid-bio";
 import { calcC, calcYearBio, type ParsedBirth } from "@/lib/numerology";
 import { relation, masterFact, ip, tempoPair, focusPair } from "@/lib/pair-common";
 import { compatProfiles } from "@/data/compat-profiles";
 import type { FreeResult, NumerologyNumber } from "@/types/watashiiro";
-import type { PremiumResult } from "@/lib/premium/biorhythm-premium";
-
-export const TITLES = [
-  "ふたりの基本的な相性",
-  "惹かれ合う理由",
-  "おたがいの価値観のちがい",
-  "愛情表現のちがい",
-  "すれ違いやすいポイント",
-  "けんかしたときの仲直りのヒント",
-  "お相手との距離の縮め方",
-  "長くいい関係を築くために",
-  "ふたりの今年の恋愛運",
-];
+import { AISHO_TITLES as TITLES } from "@/lib/premium/titles";
+import type { PremiumResult } from "@/lib/premium/reading-types";
 
 export interface AishoInput {
   me: { birth: ParsedBirth };

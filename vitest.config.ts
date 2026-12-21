@@ -8,6 +8,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      /* server-only は Next.js がビルド時に見張る印。テストでは空のファイルに置きかえる */
+      "server-only": path.resolve(__dirname, "node_modules/next/dist/compiled/server-only/empty.js"),
       "@": path.resolve(__dirname, "src"),
     },
   },

@@ -3,21 +3,14 @@
  * 元データ：js/premium/biorhythm-premium.js
  * 使うのは確認済みのバイオリズムの説明と、数字ごとの説明だけ。
  */
+import "server-only";
 import { esc } from "@/lib/esc";
 import { calcYearBio, calcMonthBio, cyclePosition } from "@/lib/numerology";
-import { getBio, getFree } from "@/lib/content";
+import { getFree } from "@/lib/content";
+import { getPaidBio as getBio } from "@/lib/premium/paid-bio";
 import { loveMoneyTable } from "@/lib/pair-common";
+import type { PremiumResult } from "@/lib/premium/reading-types";
 import type { NumerologyNumber } from "@/types/watashiiro";
-
-export interface PremiumSection {
-  no: number;
-  title: string;
-  html: string;
-}
-export interface PremiumResult {
-  teaser: string;
-  sections: PremiumSection[];
-}
 
 const TITLES = [
   "あなたの9年サイクルの今",

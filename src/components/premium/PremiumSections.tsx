@@ -1,6 +1,6 @@
 import { CrownIcon } from "@/components/premium/CrownIcon";
 import { Reveal } from "@/components/ui/Reveal";
-import type { PremiumSection } from "@/lib/premium/biorhythm-premium";
+import type { PremiumSection } from "@/lib/premium/reading-types";
 
 /**
  * プレミアム鑑定の本文表示（会員なら読める状態）。

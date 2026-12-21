@@ -12,6 +12,7 @@
  *     一般公開しない（運営者用デモ #demo でのみ表示）。詳細：運営者向け_確認事項.md 3-2
  *   ・教材との照合・確認がすんだら、その数字の reviewed を true にする。
  */
+import "server-only";
 import type { NumerologyNumber } from "@/types/watashiiro";
 
 export interface CompatInterp {

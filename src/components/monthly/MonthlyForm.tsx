@@ -12,8 +12,9 @@ import { PaywallArea } from "@/components/premium/PaywallArea";
 import { Calendar } from "@/components/monthly/Calendar";
 import { parseBirth, calcC, calcDayBio, type ParsedBirth } from "@/lib/numerology";
 import { getBio } from "@/lib/content";
-import { build as buildMonthlyPremium } from "@/lib/premium/monthly-premium";
+import { useReading } from "@/lib/premium/useReading";
 import { siteConfig } from "@/lib/config";
+import { useShop } from "@/lib/member/useShop";
 import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { NumerologyNumber } from "@/types/watashiiro";
 
@@ -33,6 +34,7 @@ export function MonthlyForm() {
   /* new Date() はプリレンダー時に評価できないため、マウント後にクライアント側だけで読む */
   const [t, setT] = useState<{ y: number; m: number; d: number } | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const shop = useShop();
   const store = useMemberStore();
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export function MonthlyForm() {
   const bcn = me ? (calcC(me.year, me.month, me.day) as NumerologyNumber) : null;
   const dn = me && bcn && t ? (calcDayBio(t.y, t.m, t.d, bcn) as NumerologyNumber) : null;
   const db = dn ? getBio(dn) : null;
-  const prem = me && bcn && t ? buildMonthlyPremium({ birth: me, today: t, showTopics: siteConfig.showMonthlyTopics }) : null;
+  const reading = useReading("monthly", me && t && { birth: me, today: { year: t.y, month: t.m, day: t.d } }, shop);
 
   return (
     <>
@@ -99,12 +101,12 @@ export function MonthlyForm() {
             <button type="submit" className="btn-cake block min-h-[52px] w-full bg-berry-milk px-7 text-text">
               今月のわたしを見る
             </button>
-            <p className="mt-4 text-center text-sm text-text-soft">入力内容はこの画面の中だけで計算し、送信しません。</p>
+            <p className="mt-4 text-center text-sm text-text-soft">鑑定文をつくるため、入力内容をわたしいろのサーバーへ送ります。サーバーには保存しません。</p>
           </form>
         </div>
       </section>
 
-      {me && bcn && db && prem && t && (
+      {me && bcn && db && t && (
         <section className="sponge-bg -mx-5 mt-0 px-5 pb-14 pt-8">
           <div className="mx-auto max-w-[760px]">
             <div className="mb-7 text-center">
@@ -127,23 +129,24 @@ export function MonthlyForm() {
 
             <div className="teaser">
               <p className="teaser-h">今月と来月の流れ、そして毎日のカレンダー</p>
-              <p className="teaser-free">{prem.teaser}</p>
+              <p className="teaser-free">{reading.data?.teaser ?? "…"}</p>
             </div>
 
             <PaywallArea
               menuId="monthly"
               title="今月のわたし"
-              sections={prem.sections}
+              shop={shop}
+              reading={reading}
               contents={MONTHLY_CONTENTS}
               page="/monthly"
               recordLabel={`${me.year}年${me.month}月${me.day}日生まれ`}
               recordInput={{ year: String(me.year), month: String(me.month), day: String(me.day) }}
             />
 
-            {/* 運気カレンダー（クリックで日ごとの流れが見られる。元データ：js/premium/monthly-premium.js の calendar） */}
+            {/* 運気カレンダー（クリックで日ごとの流れが見られる。元データ：js/premium/monthly-premium.js の calendar。番号は、サーバーから届く鑑定の章の続き） */}
             <div className="prem-sections" style={{ marginTop: 18 }}>
               <section className="paper prem-sec">
-                <p className="prem-no">{String(prem.sections.length + 1).padStart(2, "0")}</p>
+                <p className="prem-no">{String(siteConfig.showMonthlyTopics ? 5 : 3).padStart(2, "0")}</p>
                 <h4>運気カレンダー（{t.m}月）</h4>
                 <p>毎日の数字は、日のバイオリズムで出しています。上向きの日は動き出すのに、下向きの日は整えたりためたりするのに向いています。</p>
                 <Calendar year={t.y} month={t.m} bcn={bcn} today={t} />

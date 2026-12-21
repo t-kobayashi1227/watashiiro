@@ -11,7 +11,8 @@ import { TriangleCompare } from "@/components/kaisei/TriangleCompare";
 import { PaywallArea } from "@/components/premium/PaywallArea";
 import { normalizeName, parseBirth, calcA, calcB, calcC, type ParsedBirth } from "@/lib/numerology";
 import { getFree, POSITIONS } from "@/lib/content";
-import { build as buildKaiseiPremium } from "@/lib/premium/kaisei-premium";
+import { useReading } from "@/lib/premium/useReading";
+import { useShop } from "@/lib/member/useShop";
 import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { FreeResult, NumerologyNumber, PositionKey } from "@/types/watashiiro";
 
@@ -160,6 +161,7 @@ export function KaiseiForm() {
   const [invalid, setInvalid] = useState<Invalid>({});
   const [result, setResult] = useState<Computed | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const shop = useShop();
   const store = useMemberStore();
 
   useEffect(() => {
@@ -251,7 +253,11 @@ export function KaiseiForm() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const prem = result ? buildKaiseiPremium(result) : null;
+  const reading = useReading(
+    "kaisei-premium",
+    result && { given: result.given, before: result.before, after: result.after, birth: result.birth, thisYear: result.thisYear },
+    shop,
+  );
   const bA = result ? getFree(result.bA)! : null;
   const aA = result ? getFree(result.aA)! : null;
 
@@ -331,12 +337,12 @@ export function KaiseiForm() {
             <button type="submit" className="btn-cake block min-h-[52px] w-full bg-berry-milk px-7 text-text">
               未来のわたしを占ってみる
             </button>
-            <p className="mt-4 text-center text-sm text-text-soft">入力内容はこの画面の中だけで計算し、保存・送信しません。</p>
+            <p className="mt-4 text-center text-sm text-text-soft">鑑定文をつくるため、入力内容をわたしいろのサーバーへ送ります。サーバーには保存しません。</p>
           </form>
         </div>
       </section>
 
-      {result && prem && bA && aA && (
+      {result && bA && aA && (
         <section className="sponge-bg -mx-5 mt-0 px-5 pb-14 pt-8">
           <div className="mx-auto max-w-[760px]">
             <div className="mb-7 text-center">
@@ -363,12 +369,13 @@ export function KaiseiForm() {
                 {bA.number !== aA.number ? `新しい名字が持つ「${aA.type}」の個性が重なります。` : "新しい名字でも、同じ個性が寄りそいます。"}
               </p>
               <p>そして、あなたの生まれ持った本質と新しい名字の組み合わせから見えてきたのは……</p>
-              <p className="teaser-free">{prem.teaser}</p>
+              <p className="teaser-free">{reading.data?.teaser ?? "…"}</p>
             </div>
             <PaywallArea
               menuId="kaisei-premium"
               title="あの人の名字になったら？ 詳細鑑定"
-              sections={prem.sections}
+              shop={shop}
+              reading={reading}
               contents={KAISEI_CONTENTS}
               page="/kaisei"
               recordLabel={`${result.before} ${result.given} → ${result.after} ${result.given}（${result.birth.year}年${result.birth.month}月${result.birth.day}日生まれ）`}

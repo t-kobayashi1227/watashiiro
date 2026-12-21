@@ -3,6 +3,7 @@
 /**
  * プレミアム鑑定の出し分け（会員なら本文、そうでなければお申し込み導線）。
  * 元データ：js/premium/paywall.js（area）
+ * 本文はサーバーから受け取ったもの（useReading）だけを表示する。
  * 現在のサイト設定（mode: "free"）では、通常の訪問者には常に本文を表示する。
  * URLに #demo を付けたときだけ、会員の状態（guest/registered/active/past_due/canceled）に
  * 合わせた見え方を試せる。
@@ -10,14 +11,15 @@
 import { useEffect } from "react";
 import { PremiumSections } from "@/components/premium/PremiumSections";
 import { PaywallCta } from "@/components/premium/PaywallCta";
-import { useShop } from "@/lib/member/useShop";
+import type { ShopState } from "@/lib/member/useShop";
 import { useMemberStore } from "@/lib/member/useMemberStore";
-import type { PremiumSection } from "@/lib/premium/biorhythm-premium";
+import type { Reading } from "@/lib/premium/useReading";
 
 export function PaywallArea({
   menuId,
   title,
-  sections,
+  shop,
+  reading,
   contents = [],
   page,
   recordLabel,
@@ -26,7 +28,9 @@ export function PaywallArea({
   /** 履歴に残すときの識別子（例："kaisei-premium"） */
   menuId: string;
   title: string;
-  sections: PremiumSection[];
+  shop: ShopState;
+  /** サーバーから受け取った鑑定文（読み込み中・エラーも含む） */
+  reading: Reading;
   /** お申し込み導線の「でわかること」一覧（お試し中は省略可） */
   contents?: string[];
   /** 履歴から「もう一度ひらく」で戻る先のパス（例："/kaisei"） */
@@ -36,23 +40,38 @@ export function PaywallArea({
   /** 履歴から再度開くときに復元する入力内容 */
   recordInput: Record<string, string>;
 }) {
-  const shop = useShop();
   const store = useMemberStore();
+  const sections = reading.data?.sections ?? null;
+  const readable = shop.ready && shop.canRead && sections !== null;
 
   useEffect(() => {
-    if (!shop.ready || !store.ready || !shop.canRead) return;
+    if (!store.ready || !readable) return;
     store.recordReading({ menuId, title, page, label: recordLabel, input: recordInput });
     // 記録のトリガーは「読めるようになった」ことだけで十分なため、依存は絞る
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shop.ready, store.ready, shop.canRead, menuId, recordLabel]);
+  }, [store.ready, readable, menuId, recordLabel]);
 
-  if (!shop.ready) {
-    /* マウント前（SSR）は、現在の既定モード（無料公開）のまま表示してちらつきを防ぐ */
-    return <PremiumSections title={title} sections={sections} freeNotice />;
-  }
   if (shop.mode === "hidden") return null;
 
-  if (shop.canRead) {
+  if (reading.error) {
+    return (
+      <div className="paper empty-note" role="alert">
+        <p>{reading.error}</p>
+        <button type="button" className="btn btn--ghost" onClick={reading.retry}>
+          もう一度読み込む
+        </button>
+      </div>
+    );
+  }
+  if (!shop.ready || !reading.data) {
+    return (
+      <p className="paper empty-note" role="status">
+        鑑定文を読み込んでいます…
+      </p>
+    );
+  }
+
+  if (shop.canRead && sections) {
     const v = shop.member;
     const statusNote =
       v.status === "canceled"

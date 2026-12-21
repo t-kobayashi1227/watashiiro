@@ -5,10 +5,9 @@
  * 元データ：js/premium/monthly-premium.js（calendar）／js/page-monthly.js（カレンダーのクリック処理）
  */
 import { useState, type MouseEvent } from "react";
-import { calendar } from "@/lib/premium/monthly-premium";
+import { calendar, type TodayObj } from "@/lib/monthly-calendar";
 import { getBio } from "@/lib/content";
 import type { NumerologyNumber } from "@/types/watashiiro";
-import type { TodayObj } from "@/lib/premium/monthly-premium";
 
 export function Calendar({ year, month, bcn, today }: { year: number; month: number; bcn: NumerologyNumber; today: TodayObj | null }) {
   const [selected, setSelected] = useState<{ m: number; d: number; n: number } | null>(null);

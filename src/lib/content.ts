@@ -128,7 +128,7 @@ export async function getPaid(): Promise<{ available: boolean; html?: string }> 
   return { available: false };
 }
 
-/** バイオリズム（年・月・日の運勢）の文章。元データ：js/content.js（getBio） */
+/** バイオリズム（年・月・日の運勢）の無料で読める文章。元データ：js/content.js（getBio） */
 export function getBio(number: NumerologyNumber): BioResult | null {
   const d = biorhythmData.find((b) => b.number === number);
   if (!d) return null;
@@ -145,11 +145,6 @@ export function getBio(number: NumerologyNumber): BioResult | null {
     isDraft: !isConfirmed(d.status),
     catch: visible ? d.catch : null,
     summary: visible ? d.summary : null,
-    love: visible ? d.love : null,
-    loveShort: visible ? d.loveShort : null,
-    moneyShort: visible ? d.moneyShort : null,
-    work: visible ? d.work : null,
-    health: visible ? d.health : null,
   };
 }
 

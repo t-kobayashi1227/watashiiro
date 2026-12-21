@@ -4,29 +4,20 @@
  * ・ふたりの名前（A・B）と生年月日（C）、結婚後に名字が変わる人の新しいA・Bを使う
  * ・事実：タイプ・長所・短所、2つの数字の関係、バイオリズム、名前の知られ方（教材 p8）
  * ・独自解釈：src/data/compat-profiles.ts の interp（ip()で印）。reviewedがfalseのあいだは
- *   一般公開しない（src/lib/member/shop.ts の canShowDraft 参照）
+ *   一般公開しない（src/lib/premium/access.ts の canServeDraft 参照）
  * ・名字が変わっても、運気の流れ（生年月日から出すバイオリズム）は変わらない
  * ・相性のパーセントや点数、「改姓で運が上がる」などのルールは作らない
  */
+import "server-only";
 import { esc } from "@/lib/esc";
-import { getFree, getBio } from "@/lib/content";
+import { getFree } from "@/lib/content";
+import { getPaidBio as getBio } from "@/lib/premium/paid-bio";
 import { calcA, calcB, calcC, calcYearBio, type ParsedBirth } from "@/lib/numerology";
 import { relation, masterFact, ip, focusPair, tempoPair } from "@/lib/pair-common";
 import { compatProfiles } from "@/data/compat-profiles";
 import type { FreeResult, NumerologyNumber } from "@/types/watashiiro";
-import type { PremiumResult } from "@/lib/premium/biorhythm-premium";
-
-export const TITLES = [
-  "今のふたりの相性",
-  "結婚後のふたりの相性",
-  "結婚の前とあとで変わるところ",
-  "結婚しても変わらない本質",
-  "夫婦としての役割と価値観",
-  "家庭生活で大切にしたいこと",
-  "おたがいを支え合えるポイント",
-  "ふたりの9年間のバイオリズム",
-  "結婚や新生活を考えるタイミング",
-];
+import { FUFU_TITLES as TITLES } from "@/lib/premium/titles";
+import type { PremiumResult } from "@/lib/premium/reading-types";
 
 /** 結婚して名字が変わる人を知らせる「ここぞ」の年（教材のライフバイオリズムより） */
 const LIFE: Partial<Record<NumerologyNumber, string>> = {

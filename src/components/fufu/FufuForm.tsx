@@ -15,7 +15,9 @@ import { TriangleSVG } from "@/components/diagnosis/TriangleSVG";
 import { PaywallArea } from "@/components/premium/PaywallArea";
 import { normalizeName, parseBirth, calcA, calcB, calcC, type ParsedBirth } from "@/lib/numerology";
 import { getFree } from "@/lib/content";
-import { build as buildFufuPremium, TITLES as FUFU_TITLES, type FufuPerson } from "@/lib/premium/fufu-premium";
+import type { FufuPerson } from "@/lib/premium/fufu-premium";
+import { FUFU_TITLES } from "@/lib/premium/titles";
+import { useReading } from "@/lib/premium/useReading";
 import { useShop } from "@/lib/member/useShop";
 import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { NumerologyNumber, PositionKey } from "@/types/watashiiro";
@@ -112,6 +114,8 @@ export function FufuForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready]);
 
+  const reading = useReading("fufu-aisho", result && { ...result, thisYear: new Date().getFullYear() }, shop);
+
   if (!shop.canShowDraft) {
     return (
       <section className="px-5 pt-7">
@@ -186,8 +190,6 @@ export function FufuForm() {
     setResult(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
-  const prem = result ? buildFufuPremium({ me: result.me, partner: result.partner, changer: result.changer, thisYear: new Date().getFullYear() }) : null;
 
   let chgBlock: { who: string; otherName: string; bA: ReturnType<typeof getFree>; aA: ReturnType<typeof getFree>; bB: ReturnType<typeof getFree>; aB: ReturnType<typeof getFree> } | null = null;
   if (result) {
@@ -310,12 +312,12 @@ export function FufuForm() {
             <button type="submit" className="btn-cake block min-h-[52px] w-full bg-berry-milk px-7 text-text">
               ふたりの未来を占ってみる
             </button>
-            <p className="mt-4 text-center text-sm text-text-soft">入力内容はこの画面の中だけで計算し、保存・送信しません。</p>
+            <p className="mt-4 text-center text-sm text-text-soft">鑑定文をつくるため、入力内容をわたしいろのサーバーへ送ります。サーバーには保存しません。</p>
           </form>
         </div>
       </section>
 
-      {result && prem && chgBlock && chgBlock.bA && chgBlock.aA && chgBlock.bB && chgBlock.aB && (
+      {result && chgBlock && chgBlock.bA && chgBlock.aA && chgBlock.bB && chgBlock.aB && (
         <section className="sponge-bg -mx-5 mt-0 px-5 pb-14 pt-8">
           <div className="mx-auto max-w-[760px]">
             <div className="mb-7 text-center">
@@ -354,14 +356,15 @@ export function FufuForm() {
 
             <div className="teaser">
               <p className="teaser-h">ふたりの名前と生年月日から見えてきたのは……</p>
-              <p className="teaser-free">{prem.teaser}</p>
+              <p className="teaser-free">{reading.data?.teaser ?? "…"}</p>
               <p>結婚後のふたりの相性、夫婦としての役割、9年間のバイオリズムまで、ここから先で読み解きます。</p>
             </div>
 
             <PaywallArea
               menuId="fufu-aisho"
               title="ふたりの結婚後の相性"
-              sections={prem.sections}
+              shop={shop}
+              reading={reading}
               contents={FUFU_TITLES}
               page="/fufu"
               recordLabel={`${result.me.surname} ${result.me.given} ＆ ${result.partner.surname} ${result.partner.given}`}

@@ -2,9 +2,10 @@
  * わたしいろ ― ふたりの鑑定・恋愛運/金運の表で使う共通部品
  * 元データ：js/premium/pair-common.js
  */
+import "server-only";
 import { esc } from "@/lib/esc";
 import { calcYearBio, cyclePosition } from "@/lib/numerology";
-import { getBio } from "@/lib/content";
+import { getPaidBio as getBio } from "@/lib/premium/paid-bio";
 import type { CompatInterp } from "@/data/compat-profiles";
 import type { FreeResult, NumerologyNumber } from "@/types/watashiiro";
 

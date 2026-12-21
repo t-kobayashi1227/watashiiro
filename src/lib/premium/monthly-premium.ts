@@ -5,11 +5,13 @@
  * ・「恋愛・結婚」「お金・仕事」の文章を月の運勢に使うのは、わたしいろ独自の解釈。
  *   運営者が確認するまで（showTopics）一般には出さない。
  */
+import "server-only";
 import { esc } from "@/lib/esc";
-import { calcC, calcMonthBio, calcDayBio } from "@/lib/numerology";
-import { getBio } from "@/lib/content";
+import { calcC, calcMonthBio } from "@/lib/numerology";
+import { getPaidBio as getBio } from "@/lib/premium/paid-bio";
 import type { NumerologyNumber } from "@/types/watashiiro";
-import type { PremiumResult } from "@/lib/premium/biorhythm-premium";
+import type { TodayObj } from "@/lib/monthly-calendar";
+import type { PremiumResult } from "@/lib/premium/reading-types";
 
 function ip(s: string): string {
   return `<span class="ip">${s}</span>`;
@@ -17,33 +19,6 @@ function ip(s: string): string {
 function flowMark(flow: string): string {
   return flow.indexOf("上昇") === 0 ? "↗" : flow.indexOf("中庸") === 0 ? "→" : "↘";
 }
-const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
-
-export interface TodayObj {
-  y: number;
-  m: number;
-  d: number;
-}
-
-export function calendar(y: number, m: number, bcn: NumerologyNumber, today: TodayObj | null): string {
-  const first = new Date(y, m - 1, 1).getDay();
-  const last = new Date(y, m, 0).getDate();
-  let h =
-    `<div class="cal" data-ym="${y}-${m}"><div class="cal-week">${WEEK.map((w, i) => `<span class="${i === 0 ? "sun" : i === 6 ? "sat" : ""}">${w}</span>`).join("")}</div><div class="cal-grid">`;
-  for (let i = 0; i < first; i++) h += '<span class="cal-empty" aria-hidden="true"></span>';
-  for (let d = 1; d <= last; d++) {
-    const n = calcDayBio(y, m, d, bcn);
-    const b = getBio(n as NumerologyNumber)!;
-    const isToday = !!today && today.y === y && today.m === m && today.d === d;
-    h +=
-      `<button type="button" class="cal-day${isToday ? " is-today" : ""}" data-y="${y}" data-m="${m}" data-d="${d}" data-n="${n}"` +
-      ` aria-label="${m}月${d}日　日の数字${n}「${b.keyword}」${isToday ? "（今日）" : ""}">` +
-      `<span class="cal-d">${d}</span><span class="cal-n" style="background:${b.hex}">${n}</span><span class="cal-f" aria-hidden="true">${flowMark(b.flow)}</span></button>`;
-  }
-  h += '</div><p class="cal-legend"><span>↗ 上昇・躍動</span><span>→ 中庸</span><span>↘ 下降・停滞（ためる時期）</span></p></div>';
-  return h;
-}
-
 export interface MonthlyPremiumInput {
   birth: { year: number; month: number; day: number };
   today: TodayObj;

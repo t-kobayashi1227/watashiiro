@@ -4,12 +4,14 @@
  * 2つの名前と生年月日から出た数字（A・B・C）の「組み合わせ」で文章を変える。
  * 根拠のない相性スコアや計算は作らない。
  */
+import "server-only";
 import { esc } from "@/lib/esc";
-import { getFree, getBio, colorTips } from "@/lib/content";
+import { getFree, colorTips } from "@/lib/content";
+import { getPaidBio as getBio } from "@/lib/premium/paid-bio";
 import { loveMoneyTable } from "@/lib/pair-common";
 import { calcYearBio } from "@/lib/numerology";
 import type { FreeResult, NumerologyNumber } from "@/types/watashiiro";
-import type { PremiumResult } from "@/lib/premium/biorhythm-premium";
+import type { PremiumResult } from "@/lib/premium/reading-types";
 
 const TITLES = [
   "名字が変わったあとのあなた",

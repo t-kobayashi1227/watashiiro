@@ -101,6 +101,10 @@ export interface BioResult {
   isDraft: boolean;
   catch: string | null;
   summary: string | null;
+}
+
+/** プレミアム鑑定用の項目を足したもの（サーバー側だけで使う） */
+export interface PaidBioResult extends BioResult {
   love: string | null;
   loveShort: string | null;
   moneyShort: string | null;

@@ -16,12 +16,23 @@
 import { useEffect, useState } from "react";
 import { memberConfig } from "@/lib/member/config";
 import { siteConfig } from "@/lib/config";
-import { compatProfiles } from "@/data/compat-profiles";
+import type { CompatProfile } from "@/data/compat-profiles";
+import type { BiorhythmPaidEntry } from "@/data/biorhythm-paid-data";
 import { numberDetails } from "@/data/number-details";
 import { numerologyData } from "@/data/numerology-data";
 import { biorhythmData } from "@/data/biorhythm-data";
 import type { NumerologyNumber } from "@/types/watashiiro";
 import { NUMEROLOGY_NUMBERS } from "@/types/watashiiro";
+
+/** 管理画面にだけ出す文章。開発サーバー以外では null（src/app/admin/page.tsx） */
+export interface AdminTexts {
+  compat: Record<NumerologyNumber, CompatProfile>;
+  bioPaid: Record<NumerologyNumber, BiorhythmPaidEntry>;
+}
+
+function DevOnlyNote() {
+  return card(<p className="text-[14.5px]">有料の文章と確認前の文章は、開発サーバー（npm run dev）で開いたときだけ表示します。</p>);
+}
 
 const TABS = [
   ["dash", "ダッシュボード"],
@@ -78,8 +89,7 @@ function Stat({ label, help }: { label: string; help: string }) {
   );
 }
 
-function DashTab() {
-  const reviewed = Object.values(compatProfiles).filter((p) => p.reviewed).length;
+function DashTab({ reviewed }: { reviewed: number }) {
   return (
     <div>
       <h2 className="mb-1.5 text-xl">ダッシュボード</h2>
@@ -167,8 +177,7 @@ function PublishTab() {
   );
 }
 
-function MenusTab() {
-  const reviewed = Object.values(compatProfiles).filter((p) => p.reviewed).length;
+function MenusTab({ reviewed }: { reviewed: number }) {
   return (
     <div>
       <h2 className="mb-1.5 text-xl">プレミアム機能</h2>
@@ -243,13 +252,13 @@ const BFIELDS: [string, string][] = [
   ["health", "健康・その他"],
 ];
 
-function TextsTab() {
+function TextsTab({ bioPaid }: { bioPaid: AdminTexts["bioPaid"] | null }) {
   const [kind, setKind] = useState<"d" | "b">("d");
   const [n, setN] = useState<NumerologyNumber>(1);
   const detail = numberDetails[n];
   const bio = biorhythmData.find((b) => b.number === n);
-  const fields = kind === "d" ? DFIELDS : BFIELDS;
-  const obj = (kind === "d" ? detail : (bio ?? {})) as unknown as Record<string, unknown>;
+  const fields = kind === "d" ? DFIELDS : BFIELDS.filter(([k]) => bioPaid || k === "catch" || k === "summary");
+  const obj = (kind === "d" ? detail : { ...bio, ...bioPaid?.[n] }) as unknown as Record<string, unknown>;
   return (
     <div>
       <h2 className="mb-1.5 text-xl">鑑定文の確認</h2>
@@ -272,6 +281,7 @@ function TextsTab() {
           </select>
         </Field>
       </div>
+      {kind === "b" && !bioPaid && <DevOnlyNote />}
       {card(
         <div className="grid gap-2.5">
           {kind === "b" && bio && (
@@ -306,10 +316,9 @@ const PFIELDS: [string, string][] = [
   ["need", "いちばん求めているもの"],
 ];
 
-function CompatTab() {
+function CompatTab({ compat, reviewed }: { compat: AdminTexts["compat"]; reviewed: number }) {
   const [n, setN] = useState<NumerologyNumber>(1);
-  const o = compatProfiles[n];
-  const reviewed = Object.values(compatProfiles).filter((p) => p.reviewed).length;
+  const o = compat[n];
   return (
     <div>
       <h2 className="mb-1.5 text-xl">相性の解釈</h2>
@@ -329,7 +338,7 @@ function CompatTab() {
               <option key={num} value={num}>
                 {num}
                 {COLORS[num] ? `（${COLORS[num]}）` : ""}
-                {compatProfiles[num].reviewed ? " ✓" : ""}
+                {compat[num].reviewed ? " ✓" : ""}
               </option>
             ))}
           </select>
@@ -392,7 +401,7 @@ function SaveTab() {
               <code>src/data/compat-profiles.ts</code> ― 相性の解釈・確認済みフラグ
             </li>
             <li>
-              <code>src/data/number-details.ts</code>・<code>src/data/biorhythm-data.ts</code> ― 鑑定文
+              <code>src/data/number-details.ts</code>・<code>src/data/biorhythm-data.ts</code>・<code>src/data/biorhythm-paid-data.ts</code> ― 鑑定文
             </li>
           </ul>
         </>,
@@ -409,7 +418,7 @@ function SaveTab() {
   );
 }
 
-export function AdminApp() {
+export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTexts | null }) {
   const [access, setAccess] = useState<"checking" | "blocked" | "ok">("checking");
   const [tab, setTab] = useState<TabId>("dash");
 
@@ -450,12 +459,12 @@ export function AdminApp() {
         <p className="mb-3.5 rounded-xl border border-[#E7CFA4] bg-[#FFF7E8] px-3.5 py-3 text-[14.5px]">
           表示専用の試作です。ここで何かを変えても、サイトの設定には反映されません。
         </p>
-        {tab === "dash" && <DashTab />}
+        {tab === "dash" && <DashTab reviewed={reviewed} />}
         {tab === "publish" && <PublishTab />}
-        {tab === "menus" && <MenusTab />}
+        {tab === "menus" && <MenusTab reviewed={reviewed} />}
         {tab === "plan" && <PlanTab />}
-        {tab === "texts" && <TextsTab />}
-        {tab === "compat" && <CompatTab />}
+        {tab === "texts" && <TextsTab bioPaid={texts?.bioPaid ?? null} />}
+        {tab === "compat" && (texts ? <CompatTab compat={texts.compat} reviewed={reviewed} /> : <DevOnlyNote />)}
         {tab === "save" && <SaveTab />}
       </main>
     </div>

@@ -12,7 +12,8 @@ import { CycleChart } from "@/components/fortune/CycleChart";
 import { PaywallArea } from "@/components/premium/PaywallArea";
 import { parseBirth, calcYearBio, calcSocialBio, calcDayBio, calcC, type ParsedBirth } from "@/lib/numerology";
 import { getBio } from "@/lib/content";
-import { build as buildBiorhythmPremium } from "@/lib/premium/biorhythm-premium";
+import { useReading } from "@/lib/premium/useReading";
+import { useShop } from "@/lib/member/useShop";
 import { useMemberStore } from "@/lib/member/useMemberStore";
 import type { NumerologyNumber } from "@/types/watashiiro";
 
@@ -67,6 +68,7 @@ export function FortuneForm() {
   const [me, setMe] = useState<ParsedBirth | null>(null);
   const [dayInput, setDayInput] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const shop = useShop();
   const store = useMemberStore();
 
   useEffect(() => {
@@ -119,7 +121,7 @@ export function FortuneForm() {
   const bcn = me ? (calcC(me.year, me.month, me.day) as NumerologyNumber) : null;
   const yearNo = me ? (calcYearBio(Y, me.month, me.day) as NumerologyNumber) : null;
   const yb = yearNo ? getBio(yearNo) : null;
-  const prem = me && bcn ? buildBiorhythmPremium({ birth: me, startYear: Y, C: bcn }) : null;
+  const reading = useReading("biorhythm-9", me && { birth: me, startYear: Y }, shop);
   const sn = me ? (calcSocialBio(Y) as NumerologyNumber) : null;
   const sb = sn ? getBio(sn) : null;
 
@@ -162,12 +164,12 @@ export function FortuneForm() {
             <button type="submit" className="btn-cake block min-h-[52px] w-full bg-berry-milk px-7 text-text">
               運勢をみる
             </button>
-            <p className="mt-4 text-center text-sm text-text-soft">入力内容はこの画面の中だけで計算し、保存・送信しません。</p>
+            <p className="mt-4 text-center text-sm text-text-soft">鑑定文をつくるため、入力内容をわたしいろのサーバーへ送ります。サーバーには保存しません。</p>
           </form>
         </div>
       </section>
 
-      {me && bcn && yb && prem && sb && (
+      {me && bcn && yb && sb && (
         <section className="sponge-bg -mx-5 mt-0 px-5 pb-14 pt-8">
           <div className="mx-auto max-w-[760px]">
             <div className="mb-7 text-center">
@@ -228,12 +230,13 @@ export function FortuneForm() {
             <div id="prem-anchor" className="teaser">
               <p className="teaser-h">あなたの9年は、どんな物語？</p>
               <p>ここまでは、{Y}年のあらすじ。ここから先は、9年間を1年ずつ、恋愛・仕事・健康まで読み解きます。</p>
-              <p className="teaser-free">{prem.teaser}</p>
+              <p className="teaser-free">{reading.data?.teaser ?? "…"}</p>
             </div>
             <PaywallArea
               menuId="biorhythm-9"
               title="人生の9年間のバイオリズム詳細鑑定"
-              sections={prem.sections}
+              shop={shop}
+              reading={reading}
               contents={BIORHYTHM_CONTENTS}
               page="/fortune"
               recordLabel={`${me.year}年${me.month}月${me.day}日生まれ・${Y}年`}
