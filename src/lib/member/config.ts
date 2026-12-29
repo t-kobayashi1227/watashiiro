@@ -11,8 +11,12 @@ export const memberConfig = {
   /** "preview"：#demo が使える（今の段階） ／ "production"：#demo を付けても何も起きない */
   environment: "preview" as "preview" | "production",
   demoEnabled: true,
-  /** サイト全体の一括モード。"free"：会員登録なしで全部読める ／ "hidden"：会員機能を出さない */
-  mode: "free" as "hidden" | "free",
+  /**
+   * サイト全体の一括モード。
+   * "free"：会員登録なしで全部読める ／ "paid"：プレミアム会員だけが全文を読める ／ "hidden"：会員機能を出さない
+   * "paid" にするのは、決済・特定商取引法の表記などの準備と、運営者の承認がすんでから（設計メモ_有料化.md 5）。
+   */
+  mode: "free" as "hidden" | "free" | "paid",
   /** お支払いエラー中も、プレミアム鑑定を読めるようにするか */
   accessWhilePastDue: true,
   plan: {

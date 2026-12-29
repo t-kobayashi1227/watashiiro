@@ -5,9 +5,14 @@
  * サーバー側では常に「デモではない・guest」として描画し（SSRとクライアントの食い違いを防ぐ）、
  * マウント後に実際の状態（sessionStorageとURL）を読み直す。
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { memberConfig } from "./config";
+import * as data from "./member-data";
 import * as shop from "./shop";
 import type { Member, MemberStatus, Mode } from "./shop";
+
+/* 会員限定（mode: "paid"）のときだけ、本当の会員状態を見張る。それ以外では余計な通信をしない */
+const noSubscribe = () => () => undefined;
 
 export interface ShopState {
   /** マウント後（実際の状態が読み込めた後）かどうか */
@@ -15,6 +20,10 @@ export interface ShopState {
   mode: Mode;
   isDemo: boolean;
   member: Member;
+  /** 会員状態を確かめ終わったか（会員限定のときは、サーバーの返事を待つ） */
+  memberReady: boolean;
+  /** 会員状態を確かめられなかったときのお知らせ */
+  memberError: string | null;
   canRead: boolean;
   canJoin: boolean;
   /** 資料との照合・運営者の確認がまだの鑑定を表示してよいか（運営者用デモ中だけtrue） */
@@ -46,14 +55,21 @@ export function useShop(): ShopState {
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
   const currentMode: Mode = ready ? shop.mode() : "free";
-  const currentMember: Member = ready ? shop.member() : { status: "guest" };
+  const watching = memberConfig.mode === "paid";
+  const account = useSyncExternalStore(watching ? data.subscribe : noSubscribe, data.getSnapshot, data.getServerSnapshot);
+  const isPaid = currentMode === "paid";
+  const currentMember: Member = !ready ? { status: "guest" } : isPaid ? (account.membership ?? { status: "guest" }) : shop.member();
+  const memberError = isPaid ? account.membershipError : null;
+  const memberReady = ready && (!isPaid || (account.authChecked && (account.user === null || account.membership !== null || memberError !== null)));
 
   return {
     ready,
     mode: currentMode,
     isDemo: ready && currentMode === "demo",
     member: currentMember,
-    canRead: ready ? shop.canRead() : true,
+    memberReady,
+    memberError,
+    canRead: isPaid ? shop.grantsPremium(currentMember) : ready ? shop.canRead() : true,
     canJoin: ready && shop.canJoin(),
     canShowDraft: ready && shop.canShowDraft(),
     subscribe: useCallback(() => {

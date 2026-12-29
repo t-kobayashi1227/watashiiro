@@ -42,6 +42,9 @@ const { POST: deleteAccount } = await import("@/app/api/account/delete/route");
 const { GET: callback } = await import("@/app/auth/callback/route");
 
 const ORIGIN = "http://localhost:3000";
+/* Codespaces などの中継を通ったときに付くヘッダー */
+const PUBLIC = "https://example-3000.app.github.dev";
+const FORWARDED = { "x-forwarded-host": "example-3000.app.github.dev", "x-forwarded-proto": "https" };
 const del = (headers: Record<string, string> = { origin: ORIGIN }) => deleteAccount(new Request(`${ORIGIN}/api/account/delete`, { method: "POST", headers, body: "{}" }));
 
 beforeEach(() => {
@@ -78,6 +81,33 @@ describe("GET /auth/callback", () => {
     expect((await callback(new Request(`${ORIGIN}/auth/callback`))).headers.get("location")).toBe(`${ORIGIN}/mypage?login=failed`);
     state.exchangeError = new Error("expired");
     expect((await callback(new Request(`${ORIGIN}/auth/callback?code=old`))).headers.get("location")).toBe(`${ORIGIN}/mypage?login=failed`);
+  });
+});
+
+describe("中継（Codespaces など）を通ったとき", () => {
+  const cb = (headers: Record<string, string>, query = "?code=abc&next=/mypage") => callback(new Request(`${ORIGIN}/auth/callback${query}`, { headers }));
+
+  it("localhost ではなく、ブラウザで開いているアドレスへ戻す", async () => {
+    expect((await cb(FORWARDED)).headers.get("location")).toBe(`${PUBLIC}/mypage`);
+    expect((await cb(FORWARDED, "")).headers.get("location")).toBe(`${PUBLIC}/mypage?login=failed`);
+    expect((await cb(FORWARDED, "?code=abc&next=//evil.example")).headers.get("location")).toBe(`${PUBLIC}/mypage`);
+  });
+
+  it("おかしな形の転送ヘッダーは使わない", async () => {
+    for (const host of ["evil.example/path", "a@evil.example", "a b", ""]) {
+      expect((await cb({ "x-forwarded-host": host })).headers.get("location")).toBe(`${ORIGIN}/mypage`);
+    }
+    expect((await cb({ ...FORWARDED, "x-forwarded-proto": "javascript" })).headers.get("location")).toBe(`${ORIGIN}/mypage`);
+  });
+
+  it("退会は、同じサイトからなら受け付け、ほかのサイトからは断る", async () => {
+    state.user = { id: "u1" };
+    for (const origin of ["https://evil.example", "null", "https://other-3000.app.github.dev"]) {
+      expect((await del({ ...FORWARDED, origin })).status).toBe(403);
+    }
+    expect(state.deleted).toEqual([]);
+    expect((await del({ ...FORWARDED, origin: PUBLIC })).status).toBe(200);
+    expect((await del({ ...FORWARDED, origin: ORIGIN })).status).toBe(200);
   });
 });
 

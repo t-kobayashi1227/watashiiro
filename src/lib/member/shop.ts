@@ -26,7 +26,7 @@ export interface Member {
   failedAt?: string;
 }
 
-export type Mode = "hidden" | "free" | "demo";
+export type Mode = "hidden" | "free" | "paid" | "demo";
 
 const DEMO_KEY = "watashiiro-demo";
 const DEMO_MEMBER_KEY = "watashiiro-demo-member";
@@ -137,9 +137,13 @@ export function member(): Member {
   return v;
 }
 
-export function hasPremium(): boolean {
-  const v = member();
+/** その会員状態で、プレミアム鑑定を読めるか（サーバーの判定と画面の表示で、同じ決まりを使う） */
+export function grantsPremium(v: Member): boolean {
   return v.status === "active" || v.status === "canceled" || (v.status === "past_due" && memberConfig.accessWhilePastDue);
+}
+
+export function hasPremium(): boolean {
+  return grantsPremium(member());
 }
 
 export function loggedIn(): boolean {

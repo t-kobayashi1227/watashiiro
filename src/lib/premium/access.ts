@@ -5,16 +5,21 @@
 import "server-only";
 import { compatReviewed } from "@/data/compat-profiles";
 import { memberConfig } from "@/lib/member/config";
+import { loadMembership } from "@/lib/member/membership";
+import { grantsPremium } from "@/lib/member/shop";
+import { createServerSupabase } from "@/lib/supabase/server";
 
 /**
  * 全文を返してよいか。
- * 今は課金前の無料公開中なので、mode が "free" なら全員に返す。
- * 課金を始めるときは、ここで request のログイン情報から会員かどうかを確認する
- * （設計メモ_有料化.md 3-3）。それまでは有料の保護にはならない。
+ * ・"free"（無料公開中）：全員に返す
+ * ・"paid"（会員限定）：クッキーのログイン情報から、データベースの会員状態を確かめて決める
+ * ・それ以外：返さない
+ * 会員状態を確かめられなかったときは例外を投げる（会員を「未加入」と取りちがえないため）。
  */
-export async function canReadPremium(request: Request): Promise<boolean> {
-  void request;
-  return memberConfig.mode === "free";
+export async function canReadPremium(): Promise<boolean> {
+  if (memberConfig.mode === "free") return true;
+  if (memberConfig.mode !== "paid") return false;
+  return grantsPremium(await loadMembership(await createServerSupabase()));
 }
 
 /**

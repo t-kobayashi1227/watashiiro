@@ -143,15 +143,17 @@ export function MonthlyForm() {
               recordInput={{ year: String(me.year), month: String(me.month), day: String(me.day) }}
             />
 
-            {/* 運気カレンダー（クリックで日ごとの流れが見られる。元データ：js/premium/monthly-premium.js の calendar。番号は、サーバーから届く鑑定の章の続き） */}
-            <div className="prem-sections" style={{ marginTop: 18 }}>
-              <section className="paper prem-sec">
-                <p className="prem-no">{String(siteConfig.showMonthlyTopics ? 5 : 3).padStart(2, "0")}</p>
-                <h4>運気カレンダー（{t.m}月）</h4>
-                <p>毎日の数字は、日のバイオリズムで出しています。上向きの日は動き出すのに、下向きの日は整えたりためたりするのに向いています。</p>
-                <Calendar year={t.y} month={t.m} bcn={bcn} today={t} />
-              </section>
-            </div>
+            {/* 運気カレンダー（クリックで日ごとの流れが見られる。元データ：js/premium/monthly-premium.js の calendar。番号は、サーバーから届く鑑定の章の続き）。プレミアム鑑定の一部なので、本文を読める人にだけ出す */}
+            {(shop.mode === "free" || reading.data?.sections) && (
+              <div className="prem-sections" style={{ marginTop: 18 }}>
+                <section className="paper prem-sec">
+                  <p className="prem-no">{String(siteConfig.showMonthlyTopics ? 5 : 3).padStart(2, "0")}</p>
+                  <h4>運気カレンダー（{t.m}月）</h4>
+                  <p>毎日の数字は、日のバイオリズムで出しています。上向きの日は動き出すのに、下向きの日は整えたりためたりするのに向いています。</p>
+                  <Calendar year={t.y} month={t.m} bcn={bcn} today={t} />
+                </section>
+              </div>
+            )}
 
             <p className="mt-4 text-center text-sm text-text-soft">このページは、日付に合わせて毎日・毎月自動で更新されます。</p>
             <p className="mt-2 rounded-2xl bg-pink-soft p-4 text-center text-sm text-text-soft">占いは自己理解・娯楽の参考です。将来の出来事を決めつけるものではありません。</p>
