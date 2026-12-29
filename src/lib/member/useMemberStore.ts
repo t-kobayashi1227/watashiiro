@@ -1,69 +1,48 @@
 "use client";
 
 /**
- * store.ts をReactから使うためのフック。
+ * お気に入り・履歴・保存への同意を、Reactから使うためのフック。
+ * 保存先（この端末／会員アカウント）の切りかえは member-data.ts が受け持つ。
  */
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import * as data from "./member-data";
 import * as store from "./store";
-import type { FavoritePerson, HistoryEntry } from "./store";
 
 export function useMemberStore() {
-  const [ready, setReady] = useState(false);
-  const [, setTick] = useState(0);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setReady(true);
-  }, []);
-
-  const refresh = useCallback(() => setTick((t) => t + 1), []);
-
-  const available = ready && store.storeAvailable();
-  const consent = ready && store.hasConsent();
-  const favorites: FavoritePerson[] = ready ? store.favorites() : [];
-  const history: HistoryEntry[] = ready ? store.history() : [];
-
+  const s = useSyncExternalStore(data.subscribe, data.getSnapshot, data.getServerSnapshot);
   return {
-    ready,
-    available,
-    consent,
-    favorites,
-    history,
-    setConsent: useCallback(
-      (on: boolean) => {
-        store.setConsent(on);
-        refresh();
-      },
-      [refresh]
-    ),
-    addFavorite: useCallback(
-      (p: { nickname: string; year: number; month: number; day: number; self: boolean }) => {
-        const item = store.addFavorite(p);
-        refresh();
-        return item;
-      },
-      [refresh]
-    ),
-    removeFavorite: useCallback(
-      (id: string) => {
-        store.removeFavorite(id);
-        refresh();
-      },
-      [refresh]
-    ),
-    removeHistory: useCallback(
-      (id: string) => {
-        store.removeHistory(id);
-        refresh();
-      },
-      [refresh]
-    ),
-    clearHistory: useCallback(() => {
-      store.clearHistory();
-      refresh();
-    }, [refresh]),
-    recordReading: store.recordReading,
+    ready: s.ready,
+    available: s.ready && s.available,
+    consent: s.ready && s.consent,
+    favorites: s.favorites,
+    history: s.history,
+    backend: s.backend,
+    loading: s.loading,
+    error: s.error,
+    setConsent: data.setConsent,
+    addFavorite: data.addFavorite,
+    removeFavorite: data.removeFavorite,
+    removeHistory: data.removeHistory,
+    clearHistory: data.clearHistory,
+    recordReading: data.recordReading,
     openWith: store.openWith,
     readPrefill: store.readPrefill,
+  };
+}
+
+/** ログイン・ログアウト・退会と、この端末の記録の引っ越し */
+export function useAccount() {
+  const s = useSyncExternalStore(data.subscribe, data.getSnapshot, data.getServerSnapshot);
+  return {
+    ready: s.ready,
+    loginEnabled: s.loginEnabled,
+    authChecked: s.authChecked,
+    user: s.user,
+    localCounts: s.localCounts,
+    sendLoginLink: data.sendLoginLink,
+    signOut: data.signOut,
+    deleteAccount: data.deleteAccount,
+    importLocalToAccount: data.importLocalToAccount,
+    clearLocalCopy: data.clearLocalCopy,
   };
 }

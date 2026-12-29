@@ -1,0 +1,256 @@
+"use client";
+
+/**
+ * わたしいろ ― ログインの状態と、お気に入り・履歴の保存先をまとめて管理する（ブラウザ専用）。
+ *
+ * ・ログインしていない／Supabase が未設定 → 今までどおり「この端末の中」（store.ts）
+ * ・ログイン中 → 会員アカウント（Supabase。cloud-store.ts）
+ * どの画面からも同じ状態を見られるよう、ここで1つだけ持つ。
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import * as local from "./store";
+import * as cloud from "./cloud-store";
+import type { FavoritePerson, HistoryEntry } from "./store";
+
+export interface AccountUser {
+  id: string;
+  email: string;
+}
+
+export interface MemberSnapshot {
+  /** ブラウザで動き始めたか（サーバーでの表示中は false） */
+  ready: boolean;
+  /** ログイン機能が使えるか（Supabase の設定があるか） */
+  loginEnabled: boolean;
+  /** ログイン状態を確かめ終わったか */
+  authChecked: boolean;
+  user: AccountUser | null;
+  backend: "local" | "cloud";
+  /** 会員アカウントのデータを読み込み中か */
+  loading: boolean;
+  error: string | null;
+  available: boolean;
+  consent: boolean;
+  favorites: FavoritePerson[];
+  history: HistoryEntry[];
+  /** この端末に残っている記録の件数（ログイン中に、アカウントへ移すか聞くため） */
+  localCounts: { favorites: number; history: number };
+}
+
+const SERVER_SNAPSHOT: MemberSnapshot = {
+  ready: false,
+  loginEnabled: false,
+  authChecked: false,
+  user: null,
+  backend: "local",
+  loading: false,
+  error: null,
+  available: false,
+  consent: false,
+  favorites: [],
+  history: [],
+  localCounts: { favorites: 0, history: 0 },
+};
+
+let snap: MemberSnapshot = SERVER_SNAPSHOT;
+let started = false;
+let sb: SupabaseClient | null = null;
+let repo: cloud.MemberRepo | null = null;
+let loaded: Promise<void> = Promise.resolve();
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<MemberSnapshot>): void {
+  snap = { ...snap, ...patch };
+  listeners.forEach((l) => l());
+}
+
+function localCounts() {
+  return local.hasConsent() ? { favorites: local.favorites().length, history: local.history().length } : { favorites: 0, history: 0 };
+}
+
+function readLocal(): Partial<MemberSnapshot> {
+  return {
+    backend: "local",
+    available: local.storeAvailable(),
+    consent: local.hasConsent(),
+    favorites: local.favorites(),
+    history: local.history(),
+    localCounts: localCounts(),
+    loading: false,
+  };
+}
+
+const FRIENDLY_ERROR = "保存先との通信がうまくいきませんでした。時間をおいて、もう一度お試しください。";
+
+async function reloadCloud(): Promise<void> {
+  if (!repo) return;
+  set({ loading: true, error: null });
+  try {
+    const data = await cloud.loadAll(repo);
+    set({ ...data, backend: "cloud", available: true, loading: false, localCounts: localCounts() });
+  } catch {
+    set({ loading: false, error: FRIENDLY_ERROR });
+  }
+}
+
+function applyUser(user: AccountUser | null): void {
+  if (user?.id === snap.user?.id && snap.authChecked) return;
+  if (user && sb) {
+    repo = cloud.supabaseRepo(sb, user.id);
+    set({ user, authChecked: true, backend: "cloud", consent: false, favorites: [], history: [] });
+    loaded = reloadCloud();
+  } else {
+    repo = null;
+    set({ user: null, authChecked: true, error: null, ...readLocal() });
+    loaded = Promise.resolve();
+  }
+}
+
+function start(): void {
+  if (started || typeof window === "undefined") return;
+  started = true;
+  sb = getBrowserSupabase();
+  set({ ...readLocal(), ready: true, loginEnabled: sb !== null, authChecked: sb === null });
+  if (!sb) return;
+  const client = sb;
+  loaded = client.auth
+    .getUser()
+    .then(({ data }) => {
+      applyUser(data.user ? { id: data.user.id, email: data.user.email ?? "" } : null);
+      return loaded; /* applyUser が始めた読み込みが終わるまで待てるようにする */
+    })
+    .catch(() => applyUser(null));
+  client.auth.onAuthStateChange((_event, session) => {
+    /* この中で Supabase を直接呼ぶと固まることがあるため、ひと呼吸おいてから処理する */
+    const u = session?.user;
+    setTimeout(() => applyUser(u ? { id: u.id, email: u.email ?? "" } : null), 0);
+  });
+}
+
+export function subscribe(listener: () => void): () => void {
+  start();
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+export const getSnapshot = (): MemberSnapshot => snap;
+export const getServerSnapshot = (): MemberSnapshot => SERVER_SNAPSHOT;
+
+/** 会員アカウントへの書きこみを行い、終わったら読み直す。失敗したらお知らせを出す */
+async function cloudDo(fn: (r: cloud.MemberRepo) => Promise<unknown>): Promise<void> {
+  if (!repo) return;
+  try {
+    await fn(repo);
+  } catch {
+    set({ error: FRIENDLY_ERROR });
+  }
+  await reloadCloud();
+}
+
+/* ---------- 画面から呼ぶ操作 ---------- */
+export async function setConsent(on: boolean): Promise<void> {
+  if (snap.backend === "cloud") return cloudDo((r) => r.setConsent(on));
+  local.setConsent(on);
+  set(readLocal());
+}
+
+export async function addFavorite(p: { nickname: string; year: number; month: number; day: number; self: boolean }): Promise<void> {
+  if (snap.backend === "cloud") return cloudDo((r) => cloud.addFavorite(r, snap.consent, p));
+  local.addFavorite(p);
+  set(readLocal());
+}
+
+export async function removeFavorite(id: string): Promise<void> {
+  if (snap.backend === "cloud") return cloudDo((r) => r.deleteFavorite(id));
+  local.removeFavorite(id);
+  set(readLocal());
+}
+
+export async function removeHistory(id: string): Promise<void> {
+  if (snap.backend === "cloud") return cloudDo((r) => r.deleteHistory(id));
+  local.removeHistory(id);
+  set(readLocal());
+}
+
+export async function clearHistory(): Promise<void> {
+  if (snap.backend === "cloud") return cloudDo((r) => r.clearHistory());
+  local.clearHistory();
+  set(readLocal());
+}
+
+function todayStrLocal(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export async function recordReading(entry: { menuId: string; title: string; page: string; label: string; input: Record<string, string> }): Promise<void> {
+  start();
+  /* ログイン状態・同意の読み込みが終わるのを待ってから、保存先を決める */
+  await loaded;
+  if (snap.backend === "cloud") {
+    if (!snap.consent) return;
+    return cloudDo((r) => cloud.recordReading(r, snap.consent, entry, todayStrLocal()));
+  }
+  local.recordReading(entry);
+  set(readLocal());
+}
+
+/* ---------- ログイン・ログアウト・退会 ---------- */
+export async function sendLoginLink(email: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
+  const address = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
+    return { ok: false, message: "メールアドレスの形を確認してください。" };
+  }
+  const { error } = await sb.auth.signInWithOtp({
+    email: address,
+    options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`, shouldCreateUser: true },
+  });
+  if (error) {
+    if (error.status === 429) return { ok: false, message: "メールの送信が続いたため、少し時間をおいてからお試しください。" };
+    return { ok: false, message: "メールを送れませんでした。時間をおいて、もう一度お試しください。" };
+  }
+  return { ok: true };
+}
+
+export async function signOut(): Promise<void> {
+  if (!sb) return;
+  await sb.auth.signOut();
+  applyUser(null);
+}
+
+export async function deleteAccount(): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const res = await fetch("/api/account/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) return { ok: false, message: body.error ?? "退会の手続きができませんでした。" };
+  } catch {
+    return { ok: false, message: "退会の手続きができませんでした。時間をおいて、もう一度お試しください。" };
+  }
+  /* サーバーでログイン情報は消えているので、この端末の記録だけを片付ける */
+  await sb?.auth.signOut({ scope: "local" }).catch(() => undefined);
+  applyUser(null);
+  return { ok: true };
+}
+
+/** この端末の記録を会員アカウントへ移し、移し終えたら端末からは消す */
+export async function importLocalToAccount(): Promise<{ ok: true; favorites: number; history: number } | { ok: false; message: string }> {
+  if (!repo || snap.backend !== "cloud") return { ok: false, message: "ログインしてからお試しください。" };
+  if (!snap.consent) return { ok: false, message: "先に、下の「お気に入りの人」か「鑑定履歴」で保存に同意してください。" };
+  try {
+    const done = await cloud.importLocal(repo, snap.consent, { favorites: local.favorites(), history: local.history() });
+    if (!done) return { ok: false, message: "保存への同意を確認できませんでした。" };
+    local.clearAll();
+    await reloadCloud();
+    return { ok: true, ...done };
+  } catch {
+    await reloadCloud();
+    return { ok: false, message: FRIENDLY_ERROR };
+  }
+}
+
+/** この端末の記録だけを消す（アカウントのデータはそのまま） */
+export function clearLocalCopy(): void {
+  local.clearAll();
+  set({ localCounts: localCounts() });
+}

@@ -4,7 +4,8 @@
  * マイページ（会員情報・お気に入りの人・鑑定履歴）
  * 元データ：mypage.html / js/page-mypage.js
  * 今はサーバー・決済がないため、会員情報はすべて運営者用デモ（#demo）専用。
- * お気に入り・履歴は、同意したときだけこの端末（ブラウザ）の中に保存する。
+ * お気に入り・履歴は、同意したときだけ保存する。
+ * 保存先は、ログインしていなければこの端末（ブラウザ）の中、ログイン中なら会員アカウント（サーバー）。
  */
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { BirthSelects } from "@/components/diagnosis/BirthSelects";
 import { NumBadge } from "@/components/ui/NumBadge";
 import { useShop } from "@/lib/member/useShop";
 import { useMemberStore } from "@/lib/member/useMemberStore";
+import { AccountCard } from "./AccountCard";
 import { calcC, parseBirth } from "@/lib/numerology";
 import { getFree } from "@/lib/content";
 import { memberConfig } from "@/lib/member/config";
@@ -31,15 +33,19 @@ function Locked({ title }: { title: string }) {
   );
 }
 
-function ConsentBox({ what, onAgree }: { what: string; onAgree: () => void }) {
+function ConsentBox({ what, onAgree, cloud }: { what: string; onAgree: () => void; cloud: boolean }) {
   const [checked, setChecked] = useState(false);
   return (
     <div className="consent">
       <p>{what}を使うには、保存についての同意が必要です。</p>
       <ul className="list-disc space-y-1 pl-[1.2em] text-sm leading-7 text-text-soft">
         <li>保存するもの：お気に入りの人のニックネームと生年月日、読んだ鑑定の入力内容（名前・生年月日）と日付</li>
-        <li>保存する場所：いまは、お使いのこの端末（ブラウザ）の中だけです。わたしいろのサーバーには保存しません（鑑定をひらくときは、鑑定文をつくるために入力内容を送ります）</li>
-        <li>いつでも、このページから削除できます。同意をやめると、保存したものはすべて消えます</li>
+        {cloud ? (
+          <li>保存する場所：わたしいろのサーバー（ログイン中の会員アカウント）です。ほかの端末からログインしても見られます</li>
+        ) : (
+          <li>保存する場所：お使いのこの端末（ブラウザ）の中だけです。わたしいろのサーバーには保存しません（鑑定をひらくときは、鑑定文をつくるために入力内容を送ります）</li>
+        )}
+        <li>いつでも、このページから削除できます。同意をやめると、保存したものはすべて消えます{cloud ? "。退会したときも、すべて消えます" : ""}</li>
         <li>お相手の生年月日を登録するときは、できるだけご本人の了承を得てください</li>
       </ul>
       <label className="agree">
@@ -49,6 +55,15 @@ function ConsentBox({ what, onAgree }: { what: string; onAgree: () => void }) {
         同意して使う
       </button>
     </div>
+  );
+}
+
+function StoreError({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p className="pw-state pw-state--warn" role="alert">
+      {message}
+    </p>
   );
 }
 
@@ -302,12 +317,17 @@ function FavoritesSection({ shop }: { shop: ShopState }) {
   return (
     <section className="paper my-card" id="favorites" aria-labelledby="h-fav">
       <h2 id="h-fav">お気に入りの人</h2>
+      <StoreError message={store.error} />
       {!shop.canRead ? (
         <Locked title="お気に入りの人の登録" />
+      ) : store.loading && !store.consent ? (
+        <p className="text-sm text-text-soft" role="status">
+          読み込んでいます…
+        </p>
       ) : !store.available ? (
         <p className="text-sm text-text-soft">このブラウザでは保存が使えません。</p>
       ) : !store.consent ? (
-        <ConsentBox what="お気に入りの人の登録" onAgree={() => store.setConsent(true)} />
+        <ConsentBox what="お気に入りの人の登録" cloud={store.backend === "cloud"} onAgree={() => store.setConsent(true)} />
       ) : (
         <>
           {store.favorites.length === 0 ? (
@@ -404,12 +424,17 @@ function HistorySection({ shop }: { shop: ShopState }) {
   return (
     <section className="paper my-card" id="history" aria-labelledby="h-hist">
       <h2 id="h-hist">鑑定履歴</h2>
+      <StoreError message={store.error} />
       {!shop.canRead ? (
         <Locked title="鑑定履歴の保存" />
+      ) : store.loading && !store.consent ? (
+        <p className="text-sm text-text-soft" role="status">
+          読み込んでいます…
+        </p>
       ) : !store.available ? (
         <p className="text-sm text-text-soft">このブラウザでは保存が使えません。</p>
       ) : !store.consent ? (
-        <ConsentBox what="鑑定履歴の保存" onAgree={() => store.setConsent(true)} />
+        <ConsentBox what="鑑定履歴の保存" cloud={store.backend === "cloud"} onAgree={() => store.setConsent(true)} />
       ) : (
         <>
           <p className="text-sm text-text-soft">読んだプレミアム鑑定が、自動でここに残ります（最大50件）。</p>
@@ -454,7 +479,10 @@ function DataDeletionSection() {
   return (
     <section className="paper my-card" aria-labelledby="h-data">
       <h2 id="h-data">保存したデータの削除</h2>
-      <p>この端末に保存した、お気に入りの人と鑑定履歴をすべて削除し、保存への同意をやめます。</p>
+      <p>
+        {store.backend === "cloud" ? "会員アカウントに保存した" : "この端末に保存した"}、お気に入りの人と鑑定履歴をすべて削除し、保存への同意をやめます。
+        {store.backend === "cloud" && "（ログインと会員登録はそのまま残ります）"}
+      </p>
       {confirming ? (
         <div className="del-zone">
           <p className="pw-state pw-state--warn">お気に入りの人と鑑定履歴がすべて消え、元に戻せません。</p>
@@ -495,6 +523,7 @@ export function MyPageContent() {
   return (
     <div className="grid gap-7">
       <MemberCard shop={shop} />
+      <AccountCard />
       <FavoritesSection shop={shop} />
       <HistorySection shop={shop} />
       <DataDeletionSection />
