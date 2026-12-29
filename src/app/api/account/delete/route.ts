@@ -5,6 +5,7 @@
  */
 import { createServerSupabase } from "@/lib/supabase/server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { isSameSiteRequest } from "@/lib/http/public-origin";
 
 function reply(body: { ok: true } | { error: string }, status = 200): Response {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -12,8 +13,7 @@ function reply(body: { ok: true } | { error: string }, status = 200): Response {
 
 export async function POST(request: Request): Promise<Response> {
   /* ほかのサイトから勝手に送らせる攻撃（CSRF）を防ぐため、同じサイトからの送信だけを受け付ける */
-  const origin = request.headers.get("origin");
-  if (!origin || origin !== new URL(request.url).origin) return reply({ error: "このページからは手続きできません。" }, 403);
+  if (!isSameSiteRequest(request)) return reply({ error: "このページからは手続きできません。" }, 403);
 
   const sb = await createServerSupabase();
   if (!sb) return reply({ error: "ログイン機能は、ただいま準備中です。" }, 503);
