@@ -11,7 +11,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import * as local from "./store";
 import * as cloud from "./cloud-store";
-import { requestLoginLink, type LinkResult, type LoginMode } from "./login-link";
+import * as pw from "./password-auth";
+import type { AuthResult } from "./password-auth";
 import type { FavoritePerson, HistoryEntry } from "./store";
 import type { Member } from "./shop";
 
@@ -222,10 +223,20 @@ export async function recordReading(entry: { menuId: string; title: string; page
 }
 
 /* ---------- ログイン・ログアウト・退会 ---------- */
-export async function sendLoginLink(mode: LoginMode, email: string): Promise<LinkResult> {
+async function withAuth(fn: (auth: SupabaseClient["auth"]) => Promise<AuthResult>): Promise<AuthResult> {
   if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
-  return requestLoginLink(sb.auth, mode, email, window.location.origin);
+  try {
+    return await fn(sb.auth);
+  } catch {
+    return { ok: false, message: "通信がうまくいきませんでした。時間をおいて、もう一度お試しください。" };
+  }
 }
+/* ログインできると onAuthStateChange が動き、画面の状態が切りかわる */
+export const signIn = (email: string, password: string) => withAuth((a) => pw.signIn(a, email, password));
+export const signUp = (email: string, password: string) => withAuth((a) => pw.signUp(a, email, password, window.location.origin));
+export const requestPasswordReset = (email: string) => withAuth((a) => pw.requestPasswordReset(a, email, window.location.origin));
+export const setNewPassword = (password: string) => withAuth((a) => pw.setNewPassword(a, password));
+export const changePassword = (current: string, next: string) => withAuth((a) => pw.changePassword(a, snap.user?.email ?? "", current, next));
 
 export async function signOut(): Promise<void> {
   if (!sb) return;

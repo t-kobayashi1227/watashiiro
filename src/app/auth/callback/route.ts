@@ -1,10 +1,11 @@
 /**
- * GET /auth/callback ― メールのログイン用リンクから戻ってくる場所。
- * リンクに付いている code をログインの記録（クッキー）に替えて、マイページへ戻す。
+ * GET /auth/callback ― メールのリンク（登録の確認・パスワードの再設定）から戻ってくる場所。
+ * リンクに付いている code をログインの記録（クッキー）に替えて、マイページかパスワードの設定画面へ進める。
  */
 import { NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/member/safe-next";
+import { PASSWORD_PAGE } from "@/lib/member/password-auth";
 import { publicOrigin } from "@/lib/http/public-origin";
 
 export async function GET(request: Request): Promise<Response> {
@@ -19,5 +20,5 @@ export async function GET(request: Request): Promise<Response> {
     if (!error) return NextResponse.redirect(new URL(next, origin));
   }
   /* リンクの期限切れ・別のブラウザで開いた など */
-  return NextResponse.redirect(new URL("/mypage?login=failed", origin));
+  return NextResponse.redirect(new URL(`/mypage?login=${next === PASSWORD_PAGE ? "reset-failed" : "failed"}#account`, origin));
 }

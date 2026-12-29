@@ -78,9 +78,18 @@ describe("GET /auth/callback", () => {
   });
 
   it("code がない・期限切れのときは、失敗の印を付けてマイページへ", async () => {
-    expect((await callback(new Request(`${ORIGIN}/auth/callback`))).headers.get("location")).toBe(`${ORIGIN}/mypage?login=failed`);
+    expect((await callback(new Request(`${ORIGIN}/auth/callback`))).headers.get("location")).toBe(`${ORIGIN}/mypage?login=failed#account`);
     state.exchangeError = new Error("expired");
-    expect((await callback(new Request(`${ORIGIN}/auth/callback?code=old`))).headers.get("location")).toBe(`${ORIGIN}/mypage?login=failed`);
+    expect((await callback(new Request(`${ORIGIN}/auth/callback?code=old`))).headers.get("location")).toBe(`${ORIGIN}/mypage?login=failed#account`);
+  });
+});
+
+describe("パスワードの再設定のリンク", () => {
+  const link = `${ORIGIN}/auth/callback?code=abc&next=/mypage/password`;
+  it("正しければ設定画面へ、だめなら再設定のやり直しへ", async () => {
+    expect((await callback(new Request(link))).headers.get("location")).toBe(`${ORIGIN}/mypage/password`);
+    state.exchangeError = new Error("expired");
+    expect((await callback(new Request(link))).headers.get("location")).toBe(`${ORIGIN}/mypage?login=reset-failed#account`);
   });
 });
 
@@ -89,7 +98,7 @@ describe("中継（Codespaces など）を通ったとき", () => {
 
   it("localhost ではなく、ブラウザで開いているアドレスへ戻す", async () => {
     expect((await cb(FORWARDED)).headers.get("location")).toBe(`${PUBLIC}/mypage`);
-    expect((await cb(FORWARDED, "")).headers.get("location")).toBe(`${PUBLIC}/mypage?login=failed`);
+    expect((await cb(FORWARDED, "")).headers.get("location")).toBe(`${PUBLIC}/mypage?login=failed#account`);
     expect((await cb(FORWARDED, "?code=abc&next=//evil.example")).headers.get("location")).toBe(`${PUBLIC}/mypage`);
   });
 
