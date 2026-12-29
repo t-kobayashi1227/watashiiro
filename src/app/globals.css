@@ -1689,6 +1689,10 @@ body {
   }
 
   /* ---------- マイページ 元: css/cake.css（.my- / .fav- / .hist- 系） ---------- */
+  .my-card {
+    display: block;
+    padding: 26px 22px;
+  }
   .my-card h2 {
     font-family: var(--font-head);
     font-size: 21px;
