@@ -5,6 +5,15 @@ import { build as buildKaisei } from "@/lib/premium/kaisei-premium";
 import { calcA, calcB, calcC } from "@/lib/numerology";
 import type { NumerologyNumber } from "@/types/watashiiro";
 
+/* Supabase への接続は偽物に置きかえる（本物のデータベースには触らない） */
+const db = { user: null as { id: string } | null, row: null as Record<string, unknown> | null, down: false };
+vi.mock("@/lib/supabase/server", () => ({
+  createServerSupabase: async () => ({
+    auth: { getUser: async () => ({ data: { user: db.user }, error: null }) },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: db.row, error: db.down ? new Error("down") : null }) }) }) }),
+  }),
+}));
+
 const HANA = { year: 1996, month: 3, day: 14 };
 const RYO = { year: 1994, month: 9, day: 2 };
 const INPUTS = {
@@ -26,6 +35,8 @@ afterEach(() => {
   vi.unstubAllEnvs();
   memberConfig.mode = "free";
   memberConfig.environment = "preview";
+  memberConfig.accessWhilePastDue = true;
+  Object.assign(db, { user: null, row: null, down: false });
 });
 
 describe("POST /api/reading/:id", () => {
@@ -53,6 +64,54 @@ describe("POST /api/reading/:id", () => {
     memberConfig.mode = "hidden";
     const json = await (await post("biorhythm-9", { input: INPUTS["biorhythm-9"], teaserOnly: false, status: "active", demo: true })).json();
     expect(json.sections).toBeNull();
+  });
+
+  describe("会員限定（paid）のとき", () => {
+    const read = async (extra: object = {}) => {
+      const res = await post("biorhythm-9", { input: INPUTS["biorhythm-9"], ...extra });
+      return { code: res.status, json: await res.json() };
+    };
+    const login = (status: string, access_until: string | null = null) => {
+      memberConfig.mode = "paid";
+      db.user = { id: "u1" };
+      db.row = { status, since: null, next_billing: null, access_until };
+    };
+
+    it("未ログインなら、会員を名乗ってもお試し部分だけ", async () => {
+      memberConfig.mode = "paid";
+      const { code, json } = await read({ teaserOnly: false, status: "active", demo: true });
+      expect(code).toBe(200);
+      expect(json.teaser.length).toBeGreaterThan(0);
+      expect(json.sections).toBeNull();
+    });
+
+    it.each([
+      ["active", null, true],
+      ["past_due", null, true],
+      ["canceled", "2999-12-31", true],
+      ["canceled", "2000-01-01", false],
+      ["registered", null, false],
+      ["expired", null, false],
+    ] as const)("%s（期限 %s）の全文は %s", async (status, until, readable) => {
+      login(status, until);
+      expect((await read()).json.sections !== null).toBe(readable);
+    });
+
+    it("お支払いエラー中の扱いは、設定で変えられる", async () => {
+      login("past_due");
+      memberConfig.accessWhilePastDue = false;
+      expect((await read()).json.sections).toBeNull();
+    });
+
+    it("会員状態を確かめられないときは、未加入扱いにせずエラーを返す", async () => {
+      login("active");
+      db.down = true;
+      const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const { code, json } = await read();
+      spy.mockRestore();
+      expect(code).toBe(503);
+      expect(Object.keys(json)).toEqual(["error"]);
+    });
   });
 
   it.each(DRAFTS)("確認前の %s は、許可のないサーバーでは返さない", async (id) => {

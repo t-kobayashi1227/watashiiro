@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/cake/PageHero";
+import { memberConfig } from "@/lib/member/config";
 import { CrownIcon } from "@/components/premium/CrownIcon";
 import { Reveal } from "@/components/ui/Reveal";
 
@@ -75,12 +76,25 @@ export default function PremiumPage() {
             <CrownIcon />
             <p className="m-0 text-xs tracking-[0.3em] text-text-soft">PREMIUM</p>
             <h2 id="h-plan">わたしいろプレミアム</h2>
-            <p className="pw-lead">
-              いまは、すべてのプレミアム鑑定を
-              <br />
-              無料で公開しています。
-            </p>
-            <p className="text-sm text-text-soft">下の「プレミアム鑑定でできること」から、気になる鑑定をお楽しみください。</p>
+            {memberConfig.mode === "paid" ? (
+              <>
+                <p className="pw-lead">
+                  月額<b>{memberConfig.plan.price.toLocaleString("ja-JP")}円</b>（税込）で、
+                  <br />
+                  すべてのプレミアム鑑定が楽しめます。
+                </p>
+                <p className="text-sm text-text-soft">お申し込みの受付は、ただいま準備中です。</p>
+              </>
+            ) : (
+              <>
+                <p className="pw-lead">
+                  いまは、すべてのプレミアム鑑定を
+                  <br />
+                  無料で公開しています。
+                </p>
+                <p className="text-sm text-text-soft">下の「プレミアム鑑定でできること」から、気になる鑑定をお楽しみください。</p>
+              </>
+            )}
           </Reveal>
 
           <div className="mb-7 mt-11 text-center">

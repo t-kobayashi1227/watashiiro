@@ -36,6 +36,19 @@ function Locked({ title }: { title: string }) {
   );
 }
 
+/** 会員だけの機能を出す前の確認。使ってよければ null を返す */
+function memberGate(shop: ShopState, title: string): ReactNode {
+  if (!shop.memberReady) {
+    return (
+      <p className="text-sm text-text-soft" role="status">
+        読み込んでいます…
+      </p>
+    );
+  }
+  if (shop.memberError) return <p className="text-sm text-text-soft">会員情報を確認できしだい、ここに表示します。</p>;
+  return shop.canRead ? null : <Locked title={title} />;
+}
+
 function ConsentBox({ what, onAgree, cloud }: { what: string; onAgree: () => void; cloud: boolean }) {
   const [checked, setChecked] = useState(false);
   return (
@@ -81,8 +94,15 @@ function MemberCard({ shop }: { shop: ShopState }) {
 
   if (shop.mode === "hidden") {
     body = <p>ただいま準備中です。</p>;
-  } else if (shop.mode === "free" && account.user) {
+  } else if (shop.mode !== "demo" && account.user) {
     body = <RealMemberBody member={account.membership} error={account.membershipError} onRetry={account.reloadMembership} />;
+  } else if (shop.mode === "paid") {
+    body = (
+      <>
+        <p>ログインすると、会員情報を確認できます。</p>
+        <p className="text-sm text-text-soft">プレミアム会員のお申し込みの受付は、ただいま準備中です。</p>
+      </>
+    );
   } else if (shop.mode === "free") {
     body = (
       <>
@@ -299,6 +319,7 @@ function MemberCard({ shop }: { shop: ShopState }) {
 
 function FavoritesSection({ shop }: { shop: ShopState }) {
   const store = useMemberStore();
+  const gate = memberGate(shop, "お気に入りの人の登録");
   const [nickname, setNickname] = useState("");
   const [year, setYear] = useState("");
   const [month, setMonth] = useState("");
@@ -326,8 +347,8 @@ function FavoritesSection({ shop }: { shop: ShopState }) {
     <section className="paper my-card" id="favorites" aria-labelledby="h-fav">
       <h2 id="h-fav">お気に入りの人</h2>
       <StoreError message={store.error} />
-      {!shop.canRead ? (
-        <Locked title="お気に入りの人の登録" />
+      {gate ? (
+        gate
       ) : store.loading && !store.consent ? (
         <p className="text-sm text-text-soft" role="status">
           読み込んでいます…
@@ -428,13 +449,14 @@ function FavoritesSection({ shop }: { shop: ShopState }) {
 
 function HistorySection({ shop }: { shop: ShopState }) {
   const store = useMemberStore();
+  const gate = memberGate(shop, "鑑定履歴の保存");
 
   return (
     <section className="paper my-card" id="history" aria-labelledby="h-hist">
       <h2 id="h-hist">鑑定履歴</h2>
       <StoreError message={store.error} />
-      {!shop.canRead ? (
-        <Locked title="鑑定履歴の保存" />
+      {gate ? (
+        gate
       ) : store.loading && !store.consent ? (
         <p className="text-sm text-text-soft" role="status">
           読み込んでいます…

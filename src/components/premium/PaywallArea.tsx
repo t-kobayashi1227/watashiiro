@@ -5,6 +5,7 @@
  * 元データ：js/premium/paywall.js（area）
  * 本文はサーバーから受け取ったもの（useReading）だけを表示する。
  * 現在のサイト設定（mode: "free"）では、通常の訪問者には常に本文を表示する。
+ * 会員限定（mode: "paid"）では、サーバーが本文を返したかどうかだけで決める。
  * URLに #demo を付けたときだけ、会員の状態（guest/registered/active/past_due/canceled）に
  * 合わせた見え方を試せる。
  */
@@ -42,7 +43,8 @@ export function PaywallArea({
 }) {
   const store = useMemberStore();
   const sections = reading.data?.sections ?? null;
-  const readable = shop.ready && shop.canRead && sections !== null;
+  const allowed = shop.mode === "paid" || shop.canRead;
+  const readable = shop.ready && allowed && sections !== null;
 
   useEffect(() => {
     if (!store.ready || !readable) return;
@@ -71,7 +73,7 @@ export function PaywallArea({
     );
   }
 
-  if (shop.canRead && sections) {
+  if (allowed && sections) {
     const v = shop.member;
     const statusNote =
       v.status === "canceled"

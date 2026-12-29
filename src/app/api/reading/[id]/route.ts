@@ -32,7 +32,15 @@ export async function POST(request: Request, ctx: { params: Promise<{ id: string
   try {
     const result = buildReading(id as ReadingId, body?.input);
     /* teaserOnly は「返す量を減らす」ことだけができる。全文を返すかどうかはサーバーが決める */
-    const full = body?.teaserOnly !== true && (await canReadPremium(request));
+    let full = false;
+    if (body?.teaserOnly !== true) {
+      try {
+        full = await canReadPremium();
+      } catch (err) {
+        console.error("membership check failed:", err instanceof Error ? err.message : "unknown");
+        return reply({ error: "会員情報を確認できませんでした。時間をおいて、もう一度お試しください。" }, 503);
+      }
+    }
     return reply({ teaser: result.teaser, sections: full ? result.sections : null });
   } catch (err) {
     if (err instanceof NumerologyError) return reply({ error: err.message }, 400);

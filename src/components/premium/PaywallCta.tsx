@@ -127,6 +127,11 @@ export function PaywallCta({ title, contents, shop }: { title: string; contents:
           ) : (
             <p className="pw-note">プレミアム会員の受付は、ただいま準備中です</p>
           )}
+          {shop.mode === "paid" && shop.memberReady && !shop.memberError && shop.member.status === "guest" && (
+            <p className="pw-note">
+              プレミアム会員の方は、<Link href="/mypage#account">マイページでログイン</Link>すると続きを読めます。
+            </p>
+          )}
 
           <p className="pw-fine">
             {price}（税込）／月・毎月自動更新。解約はマイページからいつでもでき、解約後も次回請求日の前日までご利用いただけます。

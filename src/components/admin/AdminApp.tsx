@@ -98,7 +98,7 @@ function DashTab({ reviewed }: { reviewed: number }) {
         <>
           <div className="flex flex-wrap items-center gap-2.5">
             <span>プレミアム機能：</span>
-            <b>{memberConfig.mode === "free" ? "すべて無料で公開" : "プレミアム機能を表示しない"}</b>
+            <b>{{ free: "すべて無料で公開", paid: "プレミアム会員限定", hidden: "プレミアム機能を表示しない" }[memberConfig.mode]}</b>
             <Badge tone="ok">課金なし</Badge>
             <Badge tone={memberConfig.environment === "production" ? "warn" : "ok"}>{memberConfig.environment === "production" ? "本番" : "試作・確認用"}</Badge>
           </div>
@@ -130,6 +130,7 @@ function PublishTab() {
           {([
             ["hidden", "プレミアム機能を表示しない（一括OFF）", "無料の診断・図鑑・運勢だけのサイトになります。"],
             ["free", "すべて無料で公開", "課金を始める前の期間に。プレミアム鑑定も無料で読めます。"],
+            ["paid", "プレミアム会員限定（一括ON）", "プレミアム鑑定の全文は、会員だけが読めます。会員かどうかは、サーバーが確認します。"],
           ] as const).map(([v, t, h]) => (
             <label key={v} className="flex items-start gap-2.5 rounded-xl border border-[#E4D9D1] p-3">
               <input type="radio" disabled checked={memberConfig.mode === v} readOnly className="mt-1 h-[18px] w-[18px]" />

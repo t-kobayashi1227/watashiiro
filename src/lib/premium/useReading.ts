@@ -2,6 +2,7 @@
 
 /**
  * プレミアム鑑定の文章をサーバー（POST /api/reading/:id）から受け取るフック。
+ * 会員限定（paid）のときは常に全文を頼み、返すかどうかはサーバーに任せる。
  * 読めない人（運営者用デモの未会員など）の画面では、お試し部分（teaser）だけを頼む。
  */
 import { useCallback, useEffect, useState } from "react";
@@ -21,7 +22,7 @@ export function useReading(id: ReadingId, input: object | null, shop: ShopState)
   const [attempt, setAttempt] = useState(0);
 
   /* 送る内容そのものを目印にして、入力が変わったあとに古い返事を表示しないようにする */
-  const body = input && shop.ready ? JSON.stringify({ input, teaserOnly: !shop.canRead }) : null;
+  const body = input && shop.ready ? JSON.stringify({ input, teaserOnly: shop.mode !== "paid" && !shop.canRead }) : null;
   const key = `${id}:${attempt}:${body}`;
 
   useEffect(() => {
