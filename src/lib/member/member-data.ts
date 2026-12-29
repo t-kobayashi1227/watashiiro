@@ -11,6 +11,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import * as local from "./store";
 import * as cloud from "./cloud-store";
+import { requestLoginLink, type LinkResult, type LoginMode } from "./login-link";
 import type { FavoritePerson, HistoryEntry } from "./store";
 import type { Member } from "./shop";
 
@@ -221,21 +222,9 @@ export async function recordReading(entry: { menuId: string; title: string; page
 }
 
 /* ---------- ログイン・ログアウト・退会 ---------- */
-export async function sendLoginLink(email: string): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function sendLoginLink(mode: LoginMode, email: string): Promise<LinkResult> {
   if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
-  const address = email.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
-    return { ok: false, message: "メールアドレスの形を確認してください。" };
-  }
-  const { error } = await sb.auth.signInWithOtp({
-    email: address,
-    options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`, shouldCreateUser: true },
-  });
-  if (error) {
-    if (error.status === 429) return { ok: false, message: "メールの送信が続いたため、少し時間をおいてからお試しください。" };
-    return { ok: false, message: "メールを送れませんでした。時間をおいて、もう一度お試しください。" };
-  }
-  return { ok: true };
+  return requestLoginLink(sb.auth, mode, email, window.location.origin);
 }
 
 export async function signOut(): Promise<void> {

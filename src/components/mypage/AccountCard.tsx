@@ -1,17 +1,35 @@
 "use client";
 
 /**
- * マイページの「ログイン」カード。
- * メールアドレスに届くリンクでログインする（パスワードなし）。Supabase が未設定なら何も出さない。
+ * マイページの「ログイン・新規登録」カード。
+ * どちらも、メールアドレスに届くリンクで行う（パスワードなし）。Supabase が未設定なら何も出さない。
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { useAccount } from "@/lib/member/useMemberStore";
+import type { LoginMode } from "@/lib/member/login-link";
 
 const inputClass = "mt-1 min-h-[52px] w-full border border-line bg-bg px-3.5 py-2.5 text-base text-text";
 const inputStyle = { borderRadius: "14px 17px 13px 16px / 16px 13px 17px 14px" };
 
+const MODES: Record<LoginMode, { tab: string; lead: string; button: string; note: string }> = {
+  login: {
+    tab: "ログイン",
+    lead: "会員登録がおすみの方は、登録したメールアドレスを入れてください。",
+    button: "ログイン用のメールを送る",
+    note: "メールの中のリンクをひらくと、ログインできます。パスワードは使いません。",
+  },
+  signup: {
+    tab: "新規登録",
+    lead: "はじめての方は、こちらから会員登録（無料）ができます。お気に入りの人と鑑定履歴を会員アカウントに保存でき、ほかの端末からも見られます。",
+    button: "登録用のメールを送る",
+    note: "メールの中のリンクをひらくと、登録が完了します。パスワードは使いません。",
+  },
+};
+
 function LoginForm() {
   const account = useAccount();
+  const [mode, setMode] = useState<LoginMode>("login");
+  const text = MODES[mode];
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -28,7 +46,7 @@ function LoginForm() {
     e.preventDefault();
     setSending(true);
     setMessage(null);
-    const res = await account.sendLoginLink(email);
+    const res = await account.sendLoginLink(mode, email);
     setSending(false);
     if (res.ok) setSentTo(email.trim());
     else setMessage(res.message);
@@ -37,10 +55,22 @@ function LoginForm() {
   if (sentTo) {
     return (
       <>
-        <p>
-          <b>{sentTo}</b> にログイン用のメールを送りました。メールの中のリンクを、<b>このブラウザで</b>ひらいてください。
+        <p role="status">
+          {mode === "login" ? (
+            <>
+              <b>{sentTo}</b> が登録ずみの場合、ログイン用のメールが届きます。
+            </>
+          ) : (
+            <>
+              <b>{sentTo}</b> に登録用のメールを送りました。
+            </>
+          )}
+          メールの中のリンクを、<b>このブラウザで</b>ひらいてください。
         </p>
-        <p className="text-sm text-text-soft">届かないときは、迷惑メールのフォルダもご確認ください。</p>
+        <p className="text-sm text-text-soft">
+          届かないときは、迷惑メールのフォルダもご確認ください。
+          {mode === "login" && "まだ会員登録をしていない方は、「新規登録」からお手続きください。"}
+        </p>
         <button type="button" className="link-btn" onClick={() => setSentTo(null)}>
           メールアドレスを入れなおす
         </button>
@@ -50,7 +80,23 @@ function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <p>ログインすると、お気に入りの人と鑑定履歴を会員アカウントに保存でき、ほかの端末からも見られます。</p>
+      <div className="login-modes" role="group" aria-label="ログインか新規登録かを選ぶ">
+        {(Object.keys(MODES) as LoginMode[]).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            disabled={sending}
+            onClick={() => {
+              setMode(m);
+              setMessage(null);
+            }}
+          >
+            {MODES[m].tab}
+          </button>
+        ))}
+      </div>
+      <p>{text.lead}</p>
       <label className="mb-3 block">
         メールアドレス
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" required maxLength={254} className={inputClass} style={inputStyle} />
@@ -61,9 +107,9 @@ function LoginForm() {
         </p>
       )}
       <button type="submit" className="btn btn--primary btn--block" disabled={sending || email.trim() === ""}>
-        {sending ? "送信しています…" : "ログイン用のメールを送る"}
+        {sending ? "送信しています…" : text.button}
       </button>
-      <p className="mt-2 text-sm text-text-soft">はじめての方は、このメールで会員登録（無料）になります。パスワードは使いません。</p>
+      <p className="mt-2 text-sm text-text-soft">{text.note}</p>
     </form>
   );
 }
@@ -156,7 +202,7 @@ export function AccountCard() {
 
   return (
     <section className="paper my-card" id="account" aria-labelledby="h-account">
-      <h2 id="h-account">ログイン</h2>
+      <h2 id="h-account">{account.user ? "ログイン中のアカウント" : "ログイン・新規登録"}</h2>
       {!account.authChecked ? (
         <p className="text-sm text-text-soft" role="status">
           ログインの状態を確認しています…
