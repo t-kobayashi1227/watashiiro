@@ -12,6 +12,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import * as local from "./store";
 import * as cloud from "./cloud-store";
 import type { FavoritePerson, HistoryEntry } from "./store";
+import type { Member } from "./shop";
 
 export interface AccountUser {
   id: string;
@@ -26,6 +27,9 @@ export interface MemberSnapshot {
   /** ログイン状態を確かめ終わったか */
   authChecked: boolean;
   user: AccountUser | null;
+  /** サーバーで確かめた会員状態。未ログイン・確認中は null */
+  membership: Member | null;
+  membershipError: string | null;
   backend: "local" | "cloud";
   /** 会員アカウントのデータを読み込み中か */
   loading: boolean;
@@ -43,6 +47,8 @@ const SERVER_SNAPSHOT: MemberSnapshot = {
   loginEnabled: false,
   authChecked: false,
   user: null,
+  membership: null,
+  membershipError: null,
   backend: "local",
   loading: false,
   error: null,
@@ -94,15 +100,34 @@ async function reloadCloud(): Promise<void> {
   }
 }
 
+/** 会員状態を読み直す（表示用。鑑定を返してよいかは、そのつどサーバーが判断する） */
+export async function reloadMembership(): Promise<void> {
+  const id = snap.user?.id;
+  if (!id) return;
+  set({ membership: null, membershipError: null });
+  let patch: Partial<MemberSnapshot>;
+  try {
+    const res = await fetch("/api/me", { cache: "no-store" });
+    const body = (await res.json()) as Member;
+    if (!res.ok || body.status === "guest") throw new Error("me failed");
+    patch = { membership: body };
+  } catch {
+    patch = { membershipError: "会員情報を確認できませんでした。時間をおいて、もう一度お試しください。" };
+  }
+  /* 待っている間にログアウト・別の人でログインしていたら、結果を捨てる */
+  if (snap.user?.id === id) set(patch);
+}
+
 function applyUser(user: AccountUser | null): void {
   if (user?.id === snap.user?.id && snap.authChecked) return;
   if (user && sb) {
     repo = cloud.supabaseRepo(sb, user.id);
     set({ user, authChecked: true, backend: "cloud", consent: false, favorites: [], history: [] });
     loaded = reloadCloud();
+    void reloadMembership();
   } else {
     repo = null;
-    set({ user: null, authChecked: true, error: null, ...readLocal() });
+    set({ user: null, membership: null, membershipError: null, authChecked: true, error: null, ...readLocal() });
     loaded = Promise.resolve();
   }
 }

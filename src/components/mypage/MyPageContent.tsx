@@ -3,7 +3,8 @@
 /**
  * マイページ（会員情報・お気に入りの人・鑑定履歴）
  * 元データ：mypage.html / js/page-mypage.js
- * 今はサーバー・決済がないため、会員情報はすべて運営者用デモ（#demo）専用。
+ * 会員情報：ログイン中は、サーバーで確かめた本当の状態を出す（RealMemberBody）。
+ * 申し込み・解約の画面は、決済をつなぐまで運営者用デモ（#demo）専用。
  * お気に入り・履歴は、同意したときだけ保存する。
  * 保存先は、ログインしていなければこの端末（ブラウザ）の中、ログイン中なら会員アカウント（サーバー）。
  */
@@ -14,8 +15,10 @@ import { Fold } from "@/components/ui/Fold";
 import { BirthSelects } from "@/components/diagnosis/BirthSelects";
 import { NumBadge } from "@/components/ui/NumBadge";
 import { useShop } from "@/lib/member/useShop";
-import { useMemberStore } from "@/lib/member/useMemberStore";
+import { useAccount, useMemberStore } from "@/lib/member/useMemberStore";
+import { demoAllowed } from "@/lib/member/shop";
 import { AccountCard } from "./AccountCard";
+import { RealMemberBody } from "./RealMemberBody";
 import { calcC, parseBirth } from "@/lib/numerology";
 import { getFree } from "@/lib/content";
 import { memberConfig } from "@/lib/member/config";
@@ -70,6 +73,7 @@ function StoreError({ message }: { message: string | null }) {
 function MemberCard({ shop }: { shop: ShopState }) {
   const [view, setView] = useState<"idle" | "cancel-confirm" | "checkout">("idle");
   const [agree, setAgree] = useState(false);
+  const account = useAccount();
   const v = shop.member;
   const price = shop.yen(memberConfig.plan.price);
 
@@ -77,13 +81,17 @@ function MemberCard({ shop }: { shop: ShopState }) {
 
   if (shop.mode === "hidden") {
     body = <p>ただいま準備中です。</p>;
+  } else if (shop.mode === "free" && account.user) {
+    body = <RealMemberBody member={account.membership} error={account.membershipError} onRetry={account.reloadMembership} />;
   } else if (shop.mode === "free") {
     body = (
       <>
         <p>プレミアム会員の受付は、ただいま準備中です。いまは、すべての鑑定を無料でお楽しみいただけます。</p>
-        <p className="text-sm text-text-soft">
-          会員まわりの画面を試しに見てみたいときは、アドレスの最後に <code>?demo=1</code> を付けてこのページを開いてください（運営者用デモ。お金は動きません）。
-        </p>
+        {demoAllowed() && (
+          <p className="text-sm text-text-soft">
+            会員まわりの画面を試しに見てみたいときは、アドレスの最後に <code>?demo=1</code> を付けてこのページを開いてください（運営者用デモ。お金は動きません）。
+          </p>
+        )}
       </>
     );
   } else if (v.status === "guest") {
