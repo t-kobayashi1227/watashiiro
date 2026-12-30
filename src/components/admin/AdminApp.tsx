@@ -587,6 +587,8 @@ export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTe
   /* /api/admin/stats が返した状態コード。ブロック画面で「ログインが要る」のか
      「ログインはしているが管理者ではない」のかを区別するために覚えておく */
   const [statsStatus, setStatsStatus] = useState<number | null>(null);
+  /* /api/admin/stats にログイン中として認められたか（localhost だけで入れている場合は false のまま） */
+  const [authenticated, setAuthenticated] = useState(false);
 
   /* 中身を出すのは、このパソコン（localhost）で開いたときか、管理者としてログインしているとき。
      管理者かどうかを決めるのはサーバー（/api/admin/stats）で、ブラウザ側では判断しない。
@@ -605,12 +607,15 @@ export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTe
         setStats(body as MemberStats);
         setStatsError("");
         allowed = true;
+        setAuthenticated(true);
       } else {
+        setAuthenticated(false);
         const message = (body as { error?: unknown } | null)?.error;
         setStatsError(typeof message === "string" ? message : "会員の人数を読み込めませんでした。");
       }
     } catch {
       setStatsError("サーバーにつながりませんでした。");
+      setAuthenticated(false);
     }
     setStatsStatus(status);
     setAccess(local || allowed ? "ok" : "blocked");
@@ -673,18 +678,32 @@ export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTe
     <div className="min-h-screen bg-[#FBF8F5] text-[#3F3532]">
       <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E4D9D1] bg-white px-5 py-3.5">
         <h1 className="m-0 text-[19px]">わたしいろ 管理画面</h1>
-        <nav className="flex flex-wrap gap-1.5">
-          {TABS.map(([id, label]) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <nav className="flex flex-wrap gap-1.5">
+            {TABS.map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`min-h-10 rounded-full border px-3.5 py-2 text-sm ${tab === id ? "border-[#A0544F] bg-[#A0544F] text-white" : "border-[#E4D9D1] bg-white text-[#3F3532]"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          {authenticated && (
             <button
-              key={id}
               type="button"
-              onClick={() => setTab(id)}
-              className={`min-h-10 rounded-full border px-3.5 py-2 text-sm ${tab === id ? "border-[#A0544F] bg-[#A0544F] text-white" : "border-[#E4D9D1] bg-white text-[#3F3532]"}`}
+              onClick={async () => {
+                await signOutAdmin();
+                void checkAccess();
+              }}
+              className="min-h-10 rounded-full border border-[#E4D9D1] bg-white px-3.5 py-2 text-sm text-[#3F3532]"
             >
-              {label}
+              ログアウト
             </button>
-          ))}
-        </nav>
+          )}
+        </div>
       </header>
       <main className="mx-auto max-w-[980px] px-4 py-5.5 pb-20">
         <p className="mb-3.5 rounded-xl border border-[#E7CFA4] bg-[#FFF7E8] px-3.5 py-3 text-[14.5px]">
