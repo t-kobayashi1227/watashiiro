@@ -14,6 +14,7 @@
  * localhost／127.0.0.1 以外のホストでは中身を表示しない。
  */
 import { useEffect, useState } from "react";
+import type { MemberStats } from "@/lib/admin/stats";
 import { memberConfig } from "@/lib/member/config";
 import { siteConfig } from "@/lib/config";
 import type { CompatProfile } from "@/data/compat-profiles";
@@ -79,17 +80,72 @@ function Field({ label, children, help }: { label: string; children: React.React
 
 const inputClass = "w-full rounded-[10px] border border-[#CFC2B8] bg-white px-2.5 py-2 text-base text-[#3F3532] disabled:bg-[#FBF8F5] disabled:text-[#6E605A]";
 
-function Stat({ label, help }: { label: string; help: string }) {
+/** value が undefined のときは「まだ出せない数字」として — を出す */
+function Stat({ label, value, help }: { label: string; value?: number; help: string }) {
+  const empty = value === undefined;
   return (
     <div className="rounded-2xl border border-[#E4D9D1] bg-white p-4.5 text-center">
       <small className="text-[13px] text-[#6E605A]">{label}</small>
-      <b className="block text-[26px] text-[#B8ABA4]">—</b>
+      <b className={`block text-[26px] ${empty ? "text-[#B8ABA4]" : "text-[#3F3532]"}`}>{empty ? "—" : value.toLocaleString("ja-JP")}</b>
       <small className="text-[13px] text-[#6E605A]">{help}</small>
     </div>
   );
 }
 
-function DashTab({ reviewed }: { reviewed: number }) {
+/** members.status の意味（supabase/migrations/20261229000000_members.sql） */
+const STATUS_LABELS: [string, string][] = [
+  ["registered", "登録だけ（無料で利用中）"],
+  ["active", "プレミアム会員"],
+  ["past_due", "お支払いを確認できていない"],
+  ["canceled", "解約（期間が終わるまで利用できる）"],
+  ["expired", "期間終了"],
+];
+
+/** 直近30日の登録・退会を、日ごとの細い棒で表す */
+function Bars({ daily }: { daily: MemberStats["daily"] }) {
+  const max = Math.max(1, ...daily.map((d) => Math.max(d.registered, d.deleted)));
+  const px = (n: number) => (n === 0 ? 0 : Math.max(3, Math.round((n / max) * 64)));
+  return (
+    <>
+      <div className="flex h-[76px] items-end gap-[3px] border-b border-[#E4D9D1]">
+        {daily.map((d) => (
+          <div key={d.date} className="flex flex-1 flex-col items-center justify-end gap-[2px]" title={`${d.date}　登録 ${d.registered}人・退会 ${d.deleted}人`}>
+            <span className="w-full rounded-t-[2px] bg-[#CFC2B8]" style={{ height: px(d.deleted) }} />
+            <span className="w-full rounded-t-[2px] bg-[#A0544F]" style={{ height: px(d.registered) }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex items-center justify-between text-[12.5px] text-[#6E605A]">
+        <span>{daily[0]?.date ?? ""}</span>
+        <span>
+          <span className="mr-2.5"><span className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-[#A0544F] align-[-1px]" />登録</span>
+          <span><span className="mr-1 inline-block h-2.5 w-2.5 rounded-[2px] bg-[#CFC2B8] align-[-1px]" />退会</span>
+        </span>
+        <span>{daily[daily.length - 1]?.date ?? ""}</span>
+      </div>
+    </>
+  );
+}
+
+function StatsTable({ rows }: { rows: [string, number, string][] }) {
+  return (
+    <table className="mt-2 w-full text-[14.5px]">
+      <tbody>
+        {rows.map(([label, n, help]) => (
+          <tr key={label} className="border-b border-[#F0E8E2] last:border-0">
+            <td className="py-1.5">
+              {label}
+              {help && <small className="block text-[13px] text-[#6E605A]">{help}</small>}
+            </td>
+            <td className="py-1.5 text-right align-top tabular-nums">{n.toLocaleString("ja-JP")}人</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function DashTab({ reviewed, stats, statsError }: { reviewed: number; stats: MemberStats | null; statsError: string }) {
   return (
     <div>
       <h2 className="mb-1.5 text-xl">ダッシュボード</h2>
@@ -108,13 +164,59 @@ function DashTab({ reviewed }: { reviewed: number }) {
           <p className="mt-1 text-[13.5px] text-[#6E605A]">相性の解釈の確認：{reviewed}／11</p>
         </>,
       )}
+      {statsError && card(<p className="text-[14.5px]">会員の人数を読み込めませんでした：{statsError}</p>, "border-[#E7CFA4] bg-[#FFF7E8]")}
+
+      <h3 className="mb-2 mt-5 text-[17px]">会員の人数{stats && <small className="ml-2 text-[13px] font-normal text-[#6E605A]">{stats.today} 時点（日本時間）</small>}</h3>
       <div className="grid grid-cols-2 gap-3 nav:grid-cols-3">
-        <Stat label="会員数" help="いまのプレミアム会員の人数。本番のサーバーとつないだあとに表示されます" />
-        <Stat label="売上（今月）" help="今月のお支払いの合計。本番のサーバーとつないだあとに表示されます" />
-        <Stat label="解約率（先月）" help="先月はじめの会員のうち、先月解約した人の割合" />
-        <Stat label="新しい会員（今月）" help="今月申し込んだ人数" />
-        <Stat label="お支払いエラー" help="お支払いを確認できていない会員の人数" />
-        <Stat label="アクセス数" help="ページを見られた回数" />
+        <Stat label="いまの会員数" value={stats?.membersNow} help="登録したまま残っている人数（退会した人を除く）" />
+        <Stat label="新しい登録（今月）" value={stats?.newThisMonth} help="今月1日から今日までに登録した人数" />
+        <Stat label="新しい登録（今日）" value={stats?.newToday} help="日本時間の今日に登録した人数" />
+        <Stat label="新しい登録（直近7日）" value={stats?.new7days} help="きのうから数えて7日間に登録した人数" />
+        <Stat label="退会（これまで）" value={stats?.deletedTotal} help={`退会した延べ人数（直近30日：${(stats?.deleted30days ?? 0).toLocaleString("ja-JP")}人）`} />
+        <Stat label="のべ登録数" value={stats?.registeredTotal} help="これまでに登録した延べ人数（退会した人も含む）" />
+      </div>
+
+      {stats &&
+        card(
+          <>
+            <b>会員の状態の内訳</b>
+            <StatsTable rows={STATUS_LABELS.map(([key, label]) => [label, stats.byStatus[key] ?? 0, ""])} />
+            <p className="mt-1.5 text-[13.5px] text-[#6E605A]">課金をつなぐまでは、登録した人は全員「登録だけ」になります。</p>
+          </>,
+          "mt-3.5",
+        )}
+
+      {stats &&
+        card(
+          <>
+            <b>保存の同意と、使われ方</b>
+            <StatsTable
+              rows={[
+                ["保存に同意している人", stats.consentActive, "お気に入りと鑑定履歴を、会員アカウントに保存できる状態の人数"],
+                ["同意をやめた人", stats.consentWithdrawn, "やめた時点で、保存した内容はすべて消えています"],
+                ["お気に入りを使っている人", stats.usingFavorites, ""],
+                ["鑑定履歴が残っている人", stats.usingHistory, ""],
+              ]}
+            />
+          </>,
+        )}
+
+      {stats &&
+        stats.daily.length > 0 &&
+        card(
+          <>
+            <b>直近30日の登録と退会</b>
+            <div className="mt-2.5">
+              <Bars daily={stats.daily} />
+            </div>
+          </>,
+        )}
+
+      <h3 className="mb-2 mt-5 text-[17px]">まだ出せない数字</h3>
+      <div className="grid grid-cols-2 gap-3 nav:grid-cols-3">
+        <Stat label="売上（今月）" help="決済会社とつないだあとに表示されます" />
+        <Stat label="解約率（先月）" help="決済会社とつないだあとに表示されます" />
+        <Stat label="アクセス数" help="アクセス解析（GA4など）を入れると表示できます" />
       </div>
     </div>
   );
@@ -422,19 +524,57 @@ function SaveTab() {
 export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTexts | null }) {
   const [access, setAccess] = useState<"checking" | "blocked" | "ok">("checking");
   const [tab, setTab] = useState<TabId>("dash");
+  const [stats, setStats] = useState<MemberStats | null>(null);
+  const [statsError, setStatsError] = useState("");
 
   useEffect(() => {
+    /* 中身を出すのは、このパソコン（localhost）で開いたときか、管理者としてログインしているとき。
+       管理者かどうかを決めるのはサーバー（/api/admin/stats）で、ブラウザ側では判断しない。 */
     const host = window.location.hostname;
     const local = host === "localhost" || host === "127.0.0.1";
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAccess(local ? "ok" : "blocked");
+    let alive = true;
+    void (async () => {
+      let allowed = false;
+      try {
+        const res = await fetch("/api/admin/stats", { cache: "no-store" });
+        const body: unknown = await res.json();
+        if (!alive) return;
+        if (res.ok) {
+          setStats(body as MemberStats);
+          allowed = true;
+        } else {
+          const message = (body as { error?: unknown } | null)?.error;
+          setStatsError(typeof message === "string" ? message : "会員の人数を読み込めませんでした。");
+        }
+      } catch {
+        if (!alive) return;
+        setStatsError("サーバーにつながりませんでした。");
+      }
+      if (alive) setAccess(local || allowed ? "ok" : "blocked");
+    })();
+    return () => {
+      alive = false;
+    };
   }, []);
+
+  if (access === "checking") {
+    return <p className="mx-auto my-20 max-w-[560px] px-4 text-center text-[15px] text-[#6E605A]">確認しています…</p>;
+  }
 
   if (access !== "ok") {
     return (
       <div className="mx-auto my-20 max-w-[560px] rounded-2xl border border-[#E4D9D1] bg-white p-6">
         <h1 className="mb-2 text-lg font-bold">このページは使えません</h1>
-        <p className="text-[15px] text-[#6E605A]">管理画面は、このパソコン（localhost）で開いたときだけ使えるページです。公開中のサイトでは使えません。</p>
+        <p className="text-[15px] text-[#6E605A]">
+          管理画面を開けるのは、運営者のパソコン（localhost）で見ているときか、管理者として登録したメールアドレスでログインしているときだけです。
+        </p>
+        <p className="mt-2 text-[15px] text-[#6E605A]">
+          公開中のサイトで見るときは、さきに{" "}
+          <a href="/mypage#h-account" className="underline">
+            マイページ
+          </a>{" "}
+          からログインしてください。
+        </p>
       </div>
     );
   }
@@ -458,9 +598,9 @@ export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTe
       </header>
       <main className="mx-auto max-w-[980px] px-4 py-5.5 pb-20">
         <p className="mb-3.5 rounded-xl border border-[#E7CFA4] bg-[#FFF7E8] px-3.5 py-3 text-[14.5px]">
-          表示専用の試作です。ここで何かを変えても、サイトの設定には反映されません。
+          設定はまだここからは変えられません（表示のみ）。ダッシュボードの人数は、データベースの本当の数字です。
         </p>
-        {tab === "dash" && <DashTab reviewed={reviewed} />}
+        {tab === "dash" && <DashTab reviewed={reviewed} stats={stats} statsError={statsError} />}
         {tab === "publish" && <PublishTab />}
         {tab === "menus" && <MenusTab reviewed={reviewed} />}
         {tab === "plan" && <PlanTab />}
