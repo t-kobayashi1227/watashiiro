@@ -1,6 +1,7 @@
 /**
  * 管理画面専用のログイン（src/lib/admin/login.ts）の入力チェックと、
  * Supabase からのエラーの伝え方を確かめる。Supabase への接続は偽物に置きかえる。
+ * テスト環境（vitest, environment: "node"）には window がないため、最小限の window を用意する。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +10,11 @@ const state = {
   error: null as { status?: number } | null,
   calls: [] as { email: string; password: string }[],
   signedOut: 0,
+  resetCalls: [] as { email: string; redirectTo: string }[],
+  resetError: null as { status?: number } | null,
+  user: null as { id: string } | null,
+  updateCalls: [] as { password: string }[],
+  updateError: null as { status?: number } | null,
 };
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -24,18 +30,34 @@ vi.mock("@/lib/supabase/client", () => ({
               state.signedOut += 1;
               return { error: null };
             },
+            resetPasswordForEmail: async (email: string, options: { redirectTo: string }) => {
+              state.resetCalls.push({ email, redirectTo: options.redirectTo });
+              return { error: state.resetError };
+            },
+            getUser: async () => ({ data: { user: state.user } }),
+            updateUser: async ({ password }: { password: string }) => {
+              state.updateCalls.push({ password });
+              return { error: state.updateError };
+            },
           },
         }
       : null,
 }));
 
-const { signInAdmin, signOutAdmin } = await import("@/lib/admin/login");
+const { confirmAdminPasswordReset, hasPasswordResetSession, sendAdminPasswordReset, signInAdmin, signOutAdmin } = await import("@/lib/admin/login");
 
 beforeEach(() => {
   state.configured = true;
   state.error = null;
   state.calls = [];
   state.signedOut = 0;
+  state.resetCalls = [];
+  state.resetError = null;
+  state.user = null;
+  state.updateCalls = [];
+  state.updateError = null;
+  (globalThis as unknown as { window: unknown }).window = globalThis;
+  (globalThis.window as unknown as { location: { origin: string } }).location = { origin: "https://example.com" };
 });
 
 describe("signInAdmin", () => {
@@ -88,5 +110,83 @@ describe("signOutAdmin", () => {
   it("Supabase が未設定でもエラーにならない", async () => {
     state.configured = false;
     await expect(signOutAdmin()).resolves.toBeUndefined();
+  });
+});
+
+describe("sendAdminPasswordReset", () => {
+  it("メールアドレスの形が違えば、Supabase を呼ばない", async () => {
+    const res = await sendAdminPasswordReset("おかしい");
+    expect(res).toEqual({ ok: false, message: "メールアドレスの形を確認してください。" });
+    expect(state.resetCalls).toEqual([]);
+  });
+
+  it("/auth/callback 経由で /auth/reset-password に戻るリンクを指定する", async () => {
+    await sendAdminPasswordReset("a@example.com");
+    expect(state.resetCalls).toEqual([
+      { email: "a@example.com", redirectTo: "https://example.com/auth/callback?next=%2Fauth%2Freset-password" },
+    ]);
+  });
+
+  it("正しければ ok を返す", async () => {
+    expect(await sendAdminPasswordReset("a@example.com")).toEqual({ ok: true });
+  });
+
+  it("試行が続いたときは、時間をおくよう伝える", async () => {
+    state.resetError = { status: 429 };
+    const res = await sendAdminPasswordReset("a@example.com");
+    expect(res.ok).toBe(false);
+    expect((res as { message: string }).message).toContain("時間をおいて");
+  });
+
+  it("Supabase が未設定なら、準備中と伝える", async () => {
+    state.configured = false;
+    expect(await sendAdminPasswordReset("a@example.com")).toEqual({ ok: false, message: "ログイン機能は、ただいま準備中です。" });
+  });
+});
+
+describe("hasPasswordResetSession", () => {
+  it("ログインが残っていれば true", async () => {
+    state.user = { id: "u1" };
+    expect(await hasPasswordResetSession()).toBe(true);
+  });
+
+  it("残っていなければ false", async () => {
+    expect(await hasPasswordResetSession()).toBe(false);
+  });
+
+  it("Supabase が未設定なら false", async () => {
+    state.configured = false;
+    expect(await hasPasswordResetSession()).toBe(false);
+  });
+});
+
+describe("confirmAdminPasswordReset", () => {
+  it("短すぎるパスワードは、Supabase を呼ばずに断る", async () => {
+    const res = await confirmAdminPasswordReset("short");
+    expect(res).toEqual({ ok: false, message: "パスワードは8文字以上にしてください。" });
+    expect(state.updateCalls).toEqual([]);
+  });
+
+  it("正しければ ok を返す", async () => {
+    expect(await confirmAdminPasswordReset("pw123456")).toEqual({ ok: true });
+    expect(state.updateCalls).toEqual([{ password: "pw123456" }]);
+  });
+
+  it("失敗したら、リンクを送りなおすよう伝える", async () => {
+    state.updateError = { status: 401 };
+    const res = await confirmAdminPasswordReset("pw123456");
+    expect(res).toEqual({ ok: false, message: "パスワードを変更できませんでした。もう一度リンクを送りなおしてください。" });
+  });
+
+  it("試行が続いたときは、時間をおくよう伝える", async () => {
+    state.updateError = { status: 429 };
+    const res = await confirmAdminPasswordReset("pw123456");
+    expect(res.ok).toBe(false);
+    expect((res as { message: string }).message).toContain("時間をおいて");
+  });
+
+  it("Supabase が未設定なら、準備中と伝える", async () => {
+    state.configured = false;
+    expect(await confirmAdminPasswordReset("pw123456")).toEqual({ ok: false, message: "ログイン機能は、ただいま準備中です。" });
   });
 });

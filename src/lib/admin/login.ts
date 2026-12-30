@@ -30,3 +30,47 @@ export async function signOutAdmin(): Promise<void> {
   const sb = getBrowserSupabase();
   await sb?.auth.signOut().catch(() => undefined);
 }
+
+/**
+ * パスワードの再設定メールを送る（まだパスワードを設定していないときも、忘れたときも同じ）。
+ * メールのリンクは /auth/callback を経て /auth/reset-password に戻ってくる。
+ * 存在しないメールアドレスでも、Supabase は同じ「送った」という返事をする（誰が会員か分からないようにするため）。
+ */
+export async function sendAdminPasswordReset(email: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const sb = getBrowserSupabase();
+  if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
+  const address = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
+    return { ok: false, message: "メールアドレスの形を確認してください。" };
+  }
+  const { error } = await sb.auth.resetPasswordForEmail(address, {
+    redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/auth/reset-password")}`,
+  });
+  if (error) {
+    if (error.status === 429) return { ok: false, message: "送信が続いたため、少し時間をおいてからお試しください。" };
+    return { ok: false, message: "メールを送れませんでした。時間をおいて、もう一度お試しください。" };
+  }
+  return { ok: true };
+}
+
+/** /auth/reset-password を開いた人に、再設定用のログイン（クッキー）が残っているか確かめる */
+export async function hasPasswordResetSession(): Promise<boolean> {
+  const sb = getBrowserSupabase();
+  if (!sb) return false;
+  const { data } = await sb.auth.getUser();
+  return data.user !== null;
+}
+
+/** 新しいパスワードを決める（/auth/reset-password から呼ぶ） */
+export async function confirmAdminPasswordReset(password: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const sb = getBrowserSupabase();
+  if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
+  if (password.length < 8) return { ok: false, message: "パスワードは8文字以上にしてください。" };
+
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) {
+    if (error.status === 429) return { ok: false, message: "試行が続いたため、少し時間をおいてからお試しください。" };
+    return { ok: false, message: "パスワードを変更できませんでした。もう一度リンクを送りなおしてください。" };
+  }
+  return { ok: true };
+}

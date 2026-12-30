@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { MemberStats } from "@/lib/admin/stats";
-import { signInAdmin, signOutAdmin } from "@/lib/admin/login";
+import { sendAdminPasswordReset, signInAdmin, signOutAdmin } from "@/lib/admin/login";
 import { memberConfig } from "@/lib/member/config";
 import { siteConfig } from "@/lib/config";
 import type { CompatProfile } from "@/data/compat-profiles";
@@ -524,12 +524,20 @@ function SaveTab() {
 
 /** 管理画面専用のログイン（メールアドレス＋パスワード）。成功したら onSignedIn を呼ぶ */
 function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
+  const [mode, setMode] = useState<"login" | "reset">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
 
-  async function handleSubmit(e: FormEvent) {
+  function switchMode(next: "login" | "reset") {
+    setMode(next);
+    setMessage(null);
+    setResetSent(false);
+  }
+
+  async function handleLogin(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMessage(null);
@@ -539,8 +547,64 @@ function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     else setMessage(res.message);
   }
 
+  async function handleReset(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const res = await sendAdminPasswordReset(email);
+    setBusy(false);
+    if (res.ok) setResetSent(true);
+    else setMessage(res.message);
+  }
+
+  if (mode === "reset") {
+    if (resetSent) {
+      return (
+        <div className="mt-3.5">
+          <p className="text-[15px] text-[#6E605A]">
+            <b>{email.trim()}</b> に、パスワード再設定用のメールを送りました。メールの中のリンクを、このブラウザで開いてください。
+          </p>
+          <button type="button" className="link-btn mt-2.5" onClick={() => switchMode("login")}>
+            ログインにもどる
+          </button>
+        </div>
+      );
+    }
+    return (
+      <form onSubmit={handleReset} noValidate className="mt-3.5 grid gap-3">
+        <Field label="メールアドレス" help="登録してあるメールアドレスに、パスワードを決めなおすためのリンクを送ります。">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            inputMode="email"
+            required
+            maxLength={254}
+            className={inputClass}
+          />
+        </Field>
+        {message && (
+          <p className="text-[14px] text-[#8e3b3b]" role="alert">
+            {message}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="min-h-11 rounded-full border border-[#A0544F] bg-[#A0544F] px-4 py-2 text-sm text-white disabled:opacity-60"
+          disabled={busy || email.trim() === ""}
+        >
+          {busy ? "送信しています…" : "再設定メールを送る"}
+        </button>
+        <button type="button" className="link-btn justify-self-start" onClick={() => switchMode("login")}>
+          ログインにもどる
+        </button>
+      </form>
+    );
+  }
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-3.5 grid gap-3">
+    <form onSubmit={handleLogin} noValidate className="mt-3.5 grid gap-3">
       <Field label="メールアドレス">
         <input
           type="email"
@@ -574,6 +638,9 @@ function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
         disabled={busy || email.trim() === "" || password === ""}
       >
         {busy ? "確認しています…" : "ログイン"}
+      </button>
+      <button type="button" className="link-btn justify-self-start" onClick={() => switchMode("reset")}>
+        パスワードを忘れた場合・はじめて設定する場合
       </button>
     </form>
   );
