@@ -15,7 +15,7 @@
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { MemberStats } from "@/lib/admin/stats";
-import { sendAdminPasswordReset, signInAdmin, signOutAdmin } from "@/lib/admin/login";
+import { sendAdminPasswordReset, signInAdmin, signOutAdmin, signUpAdmin } from "@/lib/admin/login";
 import { memberConfig } from "@/lib/member/config";
 import { siteConfig } from "@/lib/config";
 import type { CompatProfile } from "@/data/compat-profiles";
@@ -523,18 +523,49 @@ function SaveTab() {
 }
 
 /** 管理画面専用のログイン（メールアドレス＋パスワード）。成功したら onSignedIn を呼ぶ */
+type AdminAuthMode = "login" | "signup" | "reset";
+
+/** ログイン／新規登録のタブ（reset 画面では出さない） */
+function AuthTabs({ mode, onSwitch }: { mode: "login" | "signup"; onSwitch: (next: "login" | "signup") => void }) {
+  return (
+    <div className="mb-3.5 grid grid-cols-2 gap-1.5 rounded-full border border-[#E4D9D1] bg-[#FBF8F5] p-1" role="tablist" aria-label="ログイン・新規登録の切りかえ">
+      {(
+        [
+          ["login", "ログイン"],
+          ["signup", "新規登録"],
+        ] as const
+      ).map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          onClick={() => onSwitch(id)}
+          aria-selected={mode === id}
+          className={`min-h-9 rounded-full border-0 text-sm font-bold ${mode === id ? "bg-[#A0544F] text-white" : "bg-transparent text-[#6E605A]"}`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
-  const [mode, setMode] = useState<"login" | "reset">("login");
+  const [mode, setMode] = useState<AdminAuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
+  const [signupSent, setSignupSent] = useState(false);
 
-  function switchMode(next: "login" | "reset") {
+  function switchMode(next: AdminAuthMode) {
     setMode(next);
     setMessage(null);
     setResetSent(false);
+    setSignupSent(false);
+    setConfirmPassword("");
   }
 
   async function handleLogin(e: FormEvent) {
@@ -545,6 +576,26 @@ function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(false);
     if (res.ok) onSignedIn();
     else setMessage(res.message);
+  }
+
+  async function handleSignup(e: FormEvent) {
+    e.preventDefault();
+    if (password !== confirmPassword) {
+      setMessage("入力したパスワードが一致しません。");
+      return;
+    }
+    setBusy(true);
+    setMessage(null);
+    const res = await signUpAdmin(email, password);
+    setBusy(false);
+    if (!res.ok) {
+      setMessage(res.message);
+    } else if (res.confirmed) {
+      /* メール確認が不要な設定なら、登録と同時にログインずみになっている */
+      onSignedIn();
+    } else {
+      setSignupSent(true);
+    }
   }
 
   async function handleReset(e: FormEvent) {
@@ -572,7 +623,7 @@ function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     }
     return (
       <form onSubmit={handleReset} noValidate className="mt-3.5 grid gap-3">
-        <Field label="メールアドレス" help="登録してあるメールアドレスに、パスワードを決めなおすためのリンクを送ります。">
+        <Field label="メールアドレス" help="登録してあるメールアドレスに、パスワードを決めなおすためのリンクを送ります。まだパスワードを設定していない（メールのリンクだけで入ったことがある）場合も、ここから初めて設定できます。">
           <input
             type="email"
             value={email}
@@ -603,46 +654,118 @@ function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
     );
   }
 
+  if (mode === "signup") {
+    if (signupSent) {
+      return (
+        <div className="mt-3.5">
+          <AuthTabs mode="signup" onSwitch={switchMode} />
+          <p className="text-[15px] text-[#6E605A]">
+            <b>{email.trim()}</b> に確認のメールを送りました。メールの中のリンクをこのブラウザで開くと、そのまま管理画面にログインします。
+          </p>
+        </div>
+      );
+    }
+    return (
+      <div className="mt-3.5">
+        <AuthTabs mode="signup" onSwitch={switchMode} />
+        <form onSubmit={handleSignup} noValidate className="grid gap-3">
+          <p className="text-[15px] text-[#6E605A]">
+            ここで作れるのはログイン用のアカウントだけです。管理画面を見られるのは、.env.local の ADMIN_EMAILS に登録したメールアドレスだけです。
+          </p>
+          <Field label="メールアドレス">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              inputMode="email"
+              required
+              maxLength={254}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="パスワード（8文字以上）">
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              required
+              minLength={8}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="パスワード（確認）">
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              autoComplete="new-password"
+              required
+              minLength={8}
+              className={inputClass}
+            />
+          </Field>
+          {message && (
+            <p className="text-[14px] text-[#8e3b3b]" role="alert">
+              {message}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="min-h-11 rounded-full border border-[#A0544F] bg-[#A0544F] px-4 py-2 text-sm text-white disabled:opacity-60"
+            disabled={busy || email.trim() === "" || password === "" || confirmPassword === ""}
+          >
+            {busy ? "登録しています…" : "登録する"}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
-    <form onSubmit={handleLogin} noValidate className="mt-3.5 grid gap-3">
-      <Field label="メールアドレス">
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoComplete="email"
-          inputMode="email"
-          required
-          maxLength={254}
-          className={inputClass}
-        />
-      </Field>
-      <Field label="パスワード">
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-          className={inputClass}
-        />
-      </Field>
-      {message && (
-        <p className="text-[14px] text-[#8e3b3b]" role="alert">
-          {message}
-        </p>
-      )}
-      <button
-        type="submit"
-        className="min-h-11 rounded-full border border-[#A0544F] bg-[#A0544F] px-4 py-2 text-sm text-white disabled:opacity-60"
-        disabled={busy || email.trim() === "" || password === ""}
-      >
-        {busy ? "確認しています…" : "ログイン"}
-      </button>
-      <button type="button" className="link-btn justify-self-start" onClick={() => switchMode("reset")}>
-        パスワードを忘れた場合・はじめて設定する場合
-      </button>
-    </form>
+    <div className="mt-3.5">
+      <AuthTabs mode="login" onSwitch={switchMode} />
+      <form onSubmit={handleLogin} noValidate className="grid gap-3">
+        <Field label="メールアドレス">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            inputMode="email"
+            required
+            maxLength={254}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="パスワード">
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+            className={inputClass}
+          />
+        </Field>
+        {message && (
+          <p className="text-[14px] text-[#8e3b3b]" role="alert">
+            {message}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="min-h-11 rounded-full border border-[#A0544F] bg-[#A0544F] px-4 py-2 text-sm text-white disabled:opacity-60"
+          disabled={busy || email.trim() === "" || password === ""}
+        >
+          {busy ? "確認しています…" : "ログイン"}
+        </button>
+        <button type="button" className="link-btn justify-self-start" onClick={() => switchMode("reset")}>
+          パスワードを忘れた場合
+        </button>
+      </form>
+    </div>
   );
 }
 

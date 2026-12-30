@@ -15,6 +15,10 @@ const state = {
   user: null as { id: string } | null,
   updateCalls: [] as { password: string }[],
   updateError: null as { status?: number } | null,
+  signUpCalls: [] as { email: string; password: string; redirectTo: string }[],
+  signUpError: null as { status?: number } | null,
+  /** identities が無ければ「すでに登録ずみ」を表す。session があれば、登録と同時にログインずみ */
+  signUpResult: { identities: 1, session: false } as { identities: number; session: boolean },
 };
 
 vi.mock("@/lib/supabase/client", () => ({
@@ -39,12 +43,26 @@ vi.mock("@/lib/supabase/client", () => ({
               state.updateCalls.push({ password });
               return { error: state.updateError };
             },
+            signUp: async ({ email, password, options }: { email: string; password: string; options: { emailRedirectTo: string } }) => {
+              state.signUpCalls.push({ email, password, redirectTo: options.emailRedirectTo });
+              if (state.signUpError) return { data: { user: null, session: null }, error: state.signUpError };
+              const identities = Array.from({ length: state.signUpResult.identities });
+              return {
+                data: {
+                  user: { id: "new-user", identities },
+                  session: state.signUpResult.session ? { access_token: "token" } : null,
+                },
+                error: null,
+              };
+            },
           },
         }
       : null,
 }));
 
-const { confirmAdminPasswordReset, hasPasswordResetSession, sendAdminPasswordReset, signInAdmin, signOutAdmin } = await import("@/lib/admin/login");
+const { confirmAdminPasswordReset, hasPasswordResetSession, sendAdminPasswordReset, signInAdmin, signOutAdmin, signUpAdmin } = await import(
+  "@/lib/admin/login"
+);
 
 beforeEach(() => {
   state.configured = true;
@@ -56,6 +74,9 @@ beforeEach(() => {
   state.user = null;
   state.updateCalls = [];
   state.updateError = null;
+  state.signUpCalls = [];
+  state.signUpError = null;
+  state.signUpResult = { identities: 1, session: false };
   (globalThis as unknown as { window: unknown }).window = globalThis;
   (globalThis.window as unknown as { location: { origin: string } }).location = { origin: "https://example.com" };
 });
@@ -188,5 +209,53 @@ describe("confirmAdminPasswordReset", () => {
   it("Supabase が未設定なら、準備中と伝える", async () => {
     state.configured = false;
     expect(await confirmAdminPasswordReset("pw123456")).toEqual({ ok: false, message: "ログイン機能は、ただいま準備中です。" });
+  });
+});
+
+describe("signUpAdmin", () => {
+  it("メールアドレスの形が違えば、Supabase を呼ばない", async () => {
+    const res = await signUpAdmin("おかしい", "pw123456");
+    expect(res).toEqual({ ok: false, message: "メールアドレスの形を確認してください。" });
+    expect(state.signUpCalls).toEqual([]);
+  });
+
+  it("短すぎるパスワードは、Supabase を呼ばずに断る", async () => {
+    const res = await signUpAdmin("a@example.com", "short");
+    expect(res).toEqual({ ok: false, message: "パスワードは8文字以上にしてください。" });
+    expect(state.signUpCalls).toEqual([]);
+  });
+
+  it("/auth/callback 経由で /admin に戻るリンクを指定する", async () => {
+    await signUpAdmin("a@example.com", "pw123456");
+    expect(state.signUpCalls).toEqual([{ email: "a@example.com", password: "pw123456", redirectTo: "https://example.com/auth/callback?next=%2Fadmin" }]);
+  });
+
+  it("メール確認が要らない設定なら、登録と同時にログインずみ（confirmed: true）になる", async () => {
+    state.signUpResult = { identities: 1, session: true };
+    expect(await signUpAdmin("a@example.com", "pw123456")).toEqual({ ok: true, confirmed: true });
+  });
+
+  it("メール確認が要る設定なら、まだログインしていない（confirmed: false）", async () => {
+    state.signUpResult = { identities: 1, session: false };
+    expect(await signUpAdmin("a@example.com", "pw123456")).toEqual({ ok: true, confirmed: false });
+  });
+
+  it("すでに登録ずみのメールアドレスなら、そう伝える（identities が空のとき）", async () => {
+    state.signUpResult = { identities: 0, session: false };
+    const res = await signUpAdmin("a@example.com", "pw123456");
+    expect(res.ok).toBe(false);
+    expect((res as { message: string }).message).toContain("すでに登録されています");
+  });
+
+  it("試行が続いたときは、時間をおくよう伝える", async () => {
+    state.signUpError = { status: 429 };
+    const res = await signUpAdmin("a@example.com", "pw123456");
+    expect(res.ok).toBe(false);
+    expect((res as { message: string }).message).toContain("時間をおいて");
+  });
+
+  it("Supabase が未設定なら、準備中と伝える", async () => {
+    state.configured = false;
+    expect(await signUpAdmin("a@example.com", "pw123456")).toEqual({ ok: false, message: "ログイン機能は、ただいま準備中です。" });
   });
 });

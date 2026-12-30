@@ -26,6 +26,39 @@ export async function signInAdmin(email: string, password: string): Promise<{ ok
   return { ok: true };
 }
 
+/**
+ * 管理者アカウントを新しく作る（メールアドレス＋パスワード）。
+ * これだけでは管理画面は見られない。ADMIN_EMAILS に入っているメールアドレスだけが見られる
+ * （サーバー側・/api/admin/stats の判定）。
+ * メール確認が必要なプロジェクト設定なら、確認してもらうまでログインできない（confirmed: false）。
+ * 確認が不要な設定なら、登録と同時にログイン済みになる（confirmed: true）。
+ */
+export async function signUpAdmin(email: string, password: string): Promise<{ ok: true; confirmed: boolean } | { ok: false; message: string }> {
+  const sb = getBrowserSupabase();
+  if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
+  const address = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
+    return { ok: false, message: "メールアドレスの形を確認してください。" };
+  }
+  if (password.length < 8) return { ok: false, message: "パスワードは8文字以上にしてください。" };
+
+  const { data, error } = await sb.auth.signUp({
+    email: address,
+    password,
+    options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent("/admin")}` },
+  });
+  if (error) {
+    if (error.status === 429) return { ok: false, message: "試行が続いたため、少し時間をおいてからお試しください。" };
+    return { ok: false, message: "登録できませんでした。時間をおいて、もう一度お試しください。" };
+  }
+  /* すでに登録ずみのメールアドレスのとき、Supabase はエラーにせず「identities が空」のユーザーを返す
+     （登録ずみかどうかを外から分からなくするため）。ここで、こちらだけに分かるよう伝える */
+  if (data.user && data.user.identities?.length === 0) {
+    return { ok: false, message: "このメールアドレスは、すでに登録されています。ログインするか、パスワードをお忘れの場合は再設定してください。" };
+  }
+  return { ok: true, confirmed: data.session !== null };
+}
+
 export async function signOutAdmin(): Promise<void> {
   const sb = getBrowserSupabase();
   await sb?.auth.signOut().catch(() => undefined);
