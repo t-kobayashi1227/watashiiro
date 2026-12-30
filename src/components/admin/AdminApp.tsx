@@ -13,8 +13,9 @@
  * 元のadmin.htmlは「このパソコンから開いたときだけ」動く作りだったので、ここでも
  * localhost／127.0.0.1 以外のホストでは中身を表示しない。
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { MemberStats } from "@/lib/admin/stats";
+import { signInAdmin, signOutAdmin } from "@/lib/admin/login";
 import { memberConfig } from "@/lib/member/config";
 import { siteConfig } from "@/lib/config";
 import type { CompatProfile } from "@/data/compat-profiles";
@@ -521,60 +522,149 @@ function SaveTab() {
   );
 }
 
+/** 管理画面専用のログイン（メールアドレス＋パスワード）。成功したら onSignedIn を呼ぶ */
+function AdminLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const res = await signInAdmin(email, password);
+    setBusy(false);
+    if (res.ok) onSignedIn();
+    else setMessage(res.message);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="mt-3.5 grid gap-3">
+      <Field label="メールアドレス">
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          inputMode="email"
+          required
+          maxLength={254}
+          className={inputClass}
+        />
+      </Field>
+      <Field label="パスワード">
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+          className={inputClass}
+        />
+      </Field>
+      {message && (
+        <p className="text-[14px] text-[#8e3b3b]" role="alert">
+          {message}
+        </p>
+      )}
+      <button
+        type="submit"
+        className="min-h-11 rounded-full border border-[#A0544F] bg-[#A0544F] px-4 py-2 text-sm text-white disabled:opacity-60"
+        disabled={busy || email.trim() === "" || password === ""}
+      >
+        {busy ? "確認しています…" : "ログイン"}
+      </button>
+    </form>
+  );
+}
+
 export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTexts | null }) {
   const [access, setAccess] = useState<"checking" | "blocked" | "ok">("checking");
   const [tab, setTab] = useState<TabId>("dash");
   const [stats, setStats] = useState<MemberStats | null>(null);
   const [statsError, setStatsError] = useState("");
+  /* /api/admin/stats が返した状態コード。ブロック画面で「ログインが要る」のか
+     「ログインはしているが管理者ではない」のかを区別するために覚えておく */
+  const [statsStatus, setStatsStatus] = useState<number | null>(null);
 
-  useEffect(() => {
-    /* 中身を出すのは、このパソコン（localhost）で開いたときか、管理者としてログインしているとき。
-       管理者かどうかを決めるのはサーバー（/api/admin/stats）で、ブラウザ側では判断しない。 */
+  /* 中身を出すのは、このパソコン（localhost）で開いたときか、管理者としてログインしているとき。
+     管理者かどうかを決めるのはサーバー（/api/admin/stats）で、ブラウザ側では判断しない。
+     ログイン後にもう一度呼べるよう、関数にしておく */
+  const checkAccess = useCallback(async () => {
+    setAccess("checking");
     const host = window.location.hostname;
     const local = host === "localhost" || host === "127.0.0.1";
-    let alive = true;
-    void (async () => {
-      let allowed = false;
-      try {
-        const res = await fetch("/api/admin/stats", { cache: "no-store" });
-        const body: unknown = await res.json();
-        if (!alive) return;
-        if (res.ok) {
-          setStats(body as MemberStats);
-          allowed = true;
-        } else {
-          const message = (body as { error?: unknown } | null)?.error;
-          setStatsError(typeof message === "string" ? message : "会員の人数を読み込めませんでした。");
-        }
-      } catch {
-        if (!alive) return;
-        setStatsError("サーバーにつながりませんでした。");
+    let allowed = false;
+    let status: number | null = null;
+    try {
+      const res = await fetch("/api/admin/stats", { cache: "no-store" });
+      status = res.status;
+      const body: unknown = await res.json().catch(() => null);
+      if (res.ok) {
+        setStats(body as MemberStats);
+        setStatsError("");
+        allowed = true;
+      } else {
+        const message = (body as { error?: unknown } | null)?.error;
+        setStatsError(typeof message === "string" ? message : "会員の人数を読み込めませんでした。");
       }
-      if (alive) setAccess(local || allowed ? "ok" : "blocked");
-    })();
-    return () => {
-      alive = false;
-    };
+    } catch {
+      setStatsError("サーバーにつながりませんでした。");
+    }
+    setStatsStatus(status);
+    setAccess(local || allowed ? "ok" : "blocked");
   }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- checkAccess はログイン後にも呼び直す必要があるため、関数に出している
+    void checkAccess();
+  }, [checkAccess]);
 
   if (access === "checking") {
     return <p className="mx-auto my-20 max-w-[560px] px-4 text-center text-[15px] text-[#6E605A]">確認しています…</p>;
   }
 
   if (access !== "ok") {
+    /* 403：ログインはしているが、そのメールアドレスは管理者ではない */
+    if (statsStatus === 403) {
+      return (
+        <div className="mx-auto my-20 max-w-[480px] rounded-2xl border border-[#E4D9D1] bg-white p-6">
+          <h1 className="mb-2 text-lg font-bold">このページは使えません</h1>
+          <p className="text-[15px] text-[#6E605A]">{statsError || "このアカウントでは管理画面を使えません。"}</p>
+          <button
+            type="button"
+            className="link-btn mt-2.5"
+            onClick={async () => {
+              await signOutAdmin();
+              void checkAccess();
+            }}
+          >
+            ログアウトして、別のアカウントでログインしなおす
+          </button>
+        </div>
+      );
+    }
+    /* 503・500・通信エラーなど：ログインしても解決しない（設定や接続の問題） */
+    if (statsStatus !== 401 && statsStatus !== null) {
+      return (
+        <div className="mx-auto my-20 max-w-[480px] rounded-2xl border border-[#E4D9D1] bg-white p-6">
+          <h1 className="mb-2 text-lg font-bold">このページは使えません</h1>
+          <p className="text-[15px] text-[#6E605A]">{statsError || "ただいま管理画面を開けません。"}</p>
+        </div>
+      );
+    }
+    /* 401・通信エラー：ログインしていない → ログイン画面を出す */
     return (
-      <div className="mx-auto my-20 max-w-[560px] rounded-2xl border border-[#E4D9D1] bg-white p-6">
-        <h1 className="mb-2 text-lg font-bold">このページは使えません</h1>
-        <p className="text-[15px] text-[#6E605A]">
-          管理画面を開けるのは、運営者のパソコン（localhost）で見ているときか、管理者として登録したメールアドレスでログインしているときだけです。
-        </p>
-        <p className="mt-2 text-[15px] text-[#6E605A]">
-          公開中のサイトで見るときは、さきに{" "}
-          <a href="/mypage#h-account" className="underline">
-            マイページ
-          </a>{" "}
-          からログインしてください。
-        </p>
+      <div className="mx-auto my-20 max-w-[480px] rounded-2xl border border-[#E4D9D1] bg-white p-6">
+        <h1 className="mb-2 text-lg font-bold">管理者ログイン</h1>
+        <p className="text-[15px] text-[#6E605A]">運営者として登録したメールアドレスとパスワードでログインしてください。</p>
+        {statsError && statsStatus === null && (
+          <p className="mt-2 text-[14px] text-[#8e3b3b]" role="alert">
+            {statsError}
+          </p>
+        )}
+        <AdminLoginForm onSignedIn={() => void checkAccess()} />
       </div>
     );
   }
