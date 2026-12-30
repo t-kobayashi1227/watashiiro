@@ -10,8 +10,8 @@
  * src/data/compat-profiles.ts・src/data/number-details.ts・src/data/biorhythm-data.ts）の
  * 今の値をそのまま映す。
  *
- * 元のadmin.htmlは「このパソコンから開いたときだけ」動く作りだったので、ここでも
- * localhost／127.0.0.1 以外のホストでは中身を表示しない。
+ * 元のadmin.htmlは「このパソコンから開いたときだけ」動く作りだったが、今はローカルでも
+ * 本番と同じ判定（ログイン＋管理者メールアドレスの確認）にそろえている。
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { MemberStats } from "@/lib/admin/stats";
@@ -587,16 +587,14 @@ export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTe
   /* /api/admin/stats が返した状態コード。ブロック画面で「ログインが要る」のか
      「ログインはしているが管理者ではない」のかを区別するために覚えておく */
   const [statsStatus, setStatsStatus] = useState<number | null>(null);
-  /* /api/admin/stats にログイン中として認められたか（localhost だけで入れている場合は false のまま） */
+  /* /api/admin/stats にログイン中として認められたか */
   const [authenticated, setAuthenticated] = useState(false);
 
-  /* 中身を出すのは、このパソコン（localhost）で開いたときか、管理者としてログインしているとき。
+  /* 中身を出すのは、管理者としてログインしているときだけ（ローカルも本番も同じ判定）。
      管理者かどうかを決めるのはサーバー（/api/admin/stats）で、ブラウザ側では判断しない。
      ログイン後にもう一度呼べるよう、関数にしておく */
   const checkAccess = useCallback(async () => {
     setAccess("checking");
-    const host = window.location.hostname;
-    const local = host === "localhost" || host === "127.0.0.1";
     let allowed = false;
     let status: number | null = null;
     try {
@@ -618,7 +616,7 @@ export function AdminApp({ reviewed, texts }: { reviewed: number; texts: AdminTe
       setAuthenticated(false);
     }
     setStatsStatus(status);
-    setAccess(local || allowed ? "ok" : "blocked");
+    setAccess(allowed ? "ok" : "blocked");
   }, []);
 
   useEffect(() => {
