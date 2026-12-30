@@ -114,7 +114,7 @@ export default function PremiumPage() {
                     ))}
                   </ul>
                 )}
-                <Link href={f.href} className="btn-cake flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
+                <Link href={f.href} className="btn-cake mt-auto flex min-h-[52px] items-center justify-center bg-bg px-7 text-text">
                   {f.cta}
                 </Link>
               </Reveal>

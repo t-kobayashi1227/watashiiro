@@ -10,8 +10,30 @@ import { useAccount } from "@/lib/member/useMemberStore";
 const inputClass = "mt-1 min-h-[52px] w-full border border-line bg-bg px-3.5 py-2.5 text-base text-text";
 const inputStyle = { borderRadius: "14px 17px 13px 16px / 16px 13px 17px 14px" };
 
+type AuthMode = "login" | "signup";
+
+/**
+ * タブの見た目だけを分ける。送信処理（sendLoginLink）はどちらも同じで、
+ * 初回のメールなら自動で会員登録になる（Supabase側の挙動は変えていない）。
+ */
+const AUTH_COPY: Record<AuthMode, { lead: string; submit: string; hint: string; sentLead: string }> = {
+  login: {
+    lead: "ログインすると、お気に入りの人と鑑定履歴を会員アカウントに保存でき、ほかの端末からも見られます。",
+    submit: "ログイン用のメールを送る",
+    hint: "はじめての方は「新規登録」タブからどうぞ。パスワードは使いません。",
+    sentLead: "にログイン用のメールを送りました。",
+  },
+  signup: {
+    lead: "会員登録（無料）すると、お気に入りの人と鑑定履歴を保存でき、ほかの端末からも見られます。",
+    submit: "登録用のメールを送る",
+    hint: "登録ずみの方は「ログイン」タブからどうぞ。パスワードは使いません。",
+    sentLead: "に登録用のメールを送りました。",
+  },
+};
+
 function LoginForm() {
   const account = useAccount();
+  const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -24,6 +46,11 @@ function LoginForm() {
     }
   }, []);
 
+  function switchMode(next: AuthMode) {
+    setMode(next);
+    setMessage(null);
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSending(true);
@@ -34,11 +61,13 @@ function LoginForm() {
     else setMessage(res.message);
   }
 
+  const copy = AUTH_COPY[mode];
+
   if (sentTo) {
     return (
       <>
         <p>
-          <b>{sentTo}</b> にログイン用のメールを送りました。メールの中のリンクを、<b>このブラウザで</b>ひらいてください。
+          <b>{sentTo}</b> {copy.sentLead} メールの中のリンクを、<b>このブラウザで</b>ひらいてください。
         </p>
         <p className="text-sm text-text-soft">届かないときは、迷惑メールのフォルダもご確認ください。</p>
         <button type="button" className="link-btn" onClick={() => setSentTo(null)}>
@@ -49,22 +78,32 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <p>ログインすると、お気に入りの人と鑑定履歴を会員アカウントに保存でき、ほかの端末からも見られます。</p>
-      <label className="mb-3 block">
-        メールアドレス
-        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" required maxLength={254} className={inputClass} style={inputStyle} />
-      </label>
-      {message && (
-        <p className="mb-2 text-sm text-[#8e3b3b]" role="alert">
-          {message}
-        </p>
-      )}
-      <button type="submit" className="btn btn--primary btn--block" disabled={sending || email.trim() === ""}>
-        {sending ? "送信しています…" : "ログイン用のメールを送る"}
-      </button>
-      <p className="mt-2 text-sm text-text-soft">はじめての方は、このメールで会員登録（無料）になります。パスワードは使いません。</p>
-    </form>
+    <>
+      <div className="auth-tabs" role="tablist" aria-label="ログイン・新規登録の切りかえ">
+        <button type="button" role="tab" aria-selected={mode === "login"} className="auth-tab" onClick={() => switchMode("login")}>
+          ログイン
+        </button>
+        <button type="button" role="tab" aria-selected={mode === "signup"} className="auth-tab" onClick={() => switchMode("signup")}>
+          新規登録
+        </button>
+      </div>
+      <form onSubmit={handleSubmit} noValidate>
+        <p>{copy.lead}</p>
+        <label className="mb-3 block">
+          メールアドレス
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" required maxLength={254} className={inputClass} style={inputStyle} />
+        </label>
+        {message && (
+          <p className="mb-2 text-sm text-[#8e3b3b]" role="alert">
+            {message}
+          </p>
+        )}
+        <button type="submit" className="btn btn--primary btn--block" disabled={sending || email.trim() === ""}>
+          {sending ? "送信しています…" : copy.submit}
+        </button>
+        <p className="mt-2 text-sm text-text-soft">{copy.hint}</p>
+      </form>
+    </>
   );
 }
 
