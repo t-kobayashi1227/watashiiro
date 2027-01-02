@@ -2,12 +2,14 @@
 
 /**
  * 管理画面（/admin）専用のログイン（メールアドレス＋パスワード）。
- * 会員の「メールのリンクでログイン（パスワードなし）」とは別の入り口だが、
- * 同じ Supabase の仕組みを使うので、ログイン後の状態（クッキー）はサーバー側からも同じように見える。
+ * 会員（/mypage）のログインとは別の入り口だが、同じ Supabase の仕組み（メールアドレス＋パスワード）を
+ * 使うので、ログイン後の状態（クッキー）はサーバー側からも同じように見える。
+ * 会員側は src/lib/member/member-data.ts（signInMember など）にある。
  * 実際に管理画面を見られるかどうかは、ここでは判定しない。/api/admin/stats（サーバー）が
  * ADMIN_EMAILS と照らし合わせて決める。
  */
 import { getBrowserSupabase } from "@/lib/supabase/client";
+export { hasPasswordResetSession, confirmPasswordReset as confirmAdminPasswordReset } from "@/lib/auth/password-reset";
 
 export async function signInAdmin(email: string, password: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const sb = getBrowserSupabase();
@@ -82,28 +84,6 @@ export async function sendAdminPasswordReset(email: string): Promise<{ ok: true 
   if (error) {
     if (error.status === 429) return { ok: false, message: "送信が続いたため、少し時間をおいてからお試しください。" };
     return { ok: false, message: "メールを送れませんでした。時間をおいて、もう一度お試しください。" };
-  }
-  return { ok: true };
-}
-
-/** /auth/reset-password を開いた人に、再設定用のログイン（クッキー）が残っているか確かめる */
-export async function hasPasswordResetSession(): Promise<boolean> {
-  const sb = getBrowserSupabase();
-  if (!sb) return false;
-  const { data } = await sb.auth.getUser();
-  return data.user !== null;
-}
-
-/** 新しいパスワードを決める（/auth/reset-password から呼ぶ） */
-export async function confirmAdminPasswordReset(password: string): Promise<{ ok: true } | { ok: false; message: string }> {
-  const sb = getBrowserSupabase();
-  if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
-  if (password.length < 8) return { ok: false, message: "パスワードは8文字以上にしてください。" };
-
-  const { error } = await sb.auth.updateUser({ password });
-  if (error) {
-    if (error.status === 429) return { ok: false, message: "試行が続いたため、少し時間をおいてからお試しください。" };
-    return { ok: false, message: "パスワードを変更できませんでした。もう一度リンクを送りなおしてください。" };
   }
   return { ok: true };
 }

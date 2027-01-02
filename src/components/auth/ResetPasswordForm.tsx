@@ -2,25 +2,41 @@
 
 /**
  * パスワード再設定メールのリンクから戻ってくる場所（/auth/reset-password）。
+ * 管理者（/admin）・会員（/mypage）のどちらからでも、ここに戻ってくる。
+ * どちらから来たかは、メールのリンクに付けた next（例："/mypage"）で判断する。next が無ければ、
+ * これまでどおり管理画面（/admin）向けとして扱う。
  * /auth/callback がメールのリンクのコードをログイン（クッキー）に替えたあと、ここに来る。
  * そのログインは「新しいパスワードを決めるため」だけのもので、本当のログイン状態とは区別していない
  * （Supabase の仕組みでは同じセッション）。入力できるのはパスワードの変更だけ。
  */
 import { useEffect, useState, type FormEvent } from "react";
-import { confirmAdminPasswordReset, hasPasswordResetSession } from "@/lib/admin/login";
+import { confirmPasswordReset, hasPasswordResetSession } from "@/lib/auth/password-reset";
 
 const inputClass = "mt-1 w-full rounded-[10px] border border-[#CFC2B8] bg-white px-2.5 py-2 text-base text-[#3F3532]";
 
 type Status = "checking" | "ready" | "expired" | "done";
 
+/** next が無い・おかしいときは、これまでどおり管理画面向けとして扱う */
+function resolveNext(raw: string | null): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\") || /[\r\n\t]/.test(raw)) return "/admin";
+  return raw;
+}
+
+function destination(next: string): string {
+  return next.startsWith("/admin") ? "管理画面" : "マイページ";
+}
+
 export function ResetPasswordForm() {
   const [status, setStatus] = useState<Status>("checking");
+  const [next, setNext] = useState("/admin");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNext(resolveNext(new URLSearchParams(window.location.search).get("next")));
     void hasPasswordResetSession().then((ok) => setStatus(ok ? "ready" : "expired"));
   }, []);
 
@@ -32,11 +48,13 @@ export function ResetPasswordForm() {
     }
     setBusy(true);
     setMessage(null);
-    const res = await confirmAdminPasswordReset(password);
+    const res = await confirmPasswordReset(password);
     setBusy(false);
     if (res.ok) setStatus("done");
     else setMessage(res.message);
   }
+
+  const dest = destination(next);
 
   return (
     <div className="mx-auto my-20 max-w-[480px] rounded-2xl border border-[#E4D9D1] bg-white p-6">
@@ -47,10 +65,10 @@ export function ResetPasswordForm() {
       {status === "expired" && (
         <>
           <p className="text-[15px] text-[#6E605A]">
-            このリンクはすでに使われたか、期限が切れています。管理画面のログイン画面から、もう一度メールを送ってください。
+            このリンクはすでに使われたか、期限が切れています。{dest}のログイン画面から、もう一度メールを送ってください。
           </p>
-          <a href="/admin" className="link-btn mt-2.5 inline-block">
-            管理画面にもどる
+          <a href={next} className="link-btn mt-2.5 inline-block">
+            {dest}にもどる
           </a>
         </>
       )}
@@ -100,8 +118,8 @@ export function ResetPasswordForm() {
       {status === "done" && (
         <>
           <p className="text-[15px] text-[#6E605A]">パスワードを変更しました。</p>
-          <a href="/admin" className="link-btn mt-2.5 inline-block">
-            管理画面を開く
+          <a href={next} className="link-btn mt-2.5 inline-block">
+            {dest}を開く
           </a>
         </>
       )}

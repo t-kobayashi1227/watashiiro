@@ -2,7 +2,9 @@
 
 /**
  * マイページの「ログイン」カード。
- * メールアドレスに届くリンクでログインする（パスワードなし）。Supabase が未設定なら何も出さない。
+ * メールアドレス＋パスワードでログインする。会員登録はメールアドレスだけ入力し、
+ * パスワードを決めるためのメールが届く（パスワードを忘れたときの再設定も同じしくみ）。
+ * Supabase が未設定なら何も出さない。
  */
 import { useEffect, useState, type FormEvent } from "react";
 import { useAccount } from "@/lib/member/useMemberStore";
@@ -10,24 +12,23 @@ import { useAccount } from "@/lib/member/useMemberStore";
 const inputClass = "mt-1 min-h-[52px] w-full border border-line bg-bg px-3.5 py-2.5 text-base text-text";
 const inputStyle = { borderRadius: "14px 17px 13px 16px / 16px 13px 17px 14px" };
 
-type AuthMode = "login" | "signup";
+type AuthMode = "login" | "signup" | "forgot";
 
-/**
- * タブの見た目だけを分ける。送信処理（sendLoginLink）はどちらも同じで、
- * 初回のメールなら自動で会員登録になる（Supabase側の挙動は変えていない）。
- */
-const AUTH_COPY: Record<AuthMode, { lead: string; submit: string; hint: string; sentLead: string }> = {
+const AUTH_COPY: Record<AuthMode, { lead: string; submit: string; sentLead: string }> = {
   login: {
     lead: "ログインすると、お気に入りの人と鑑定履歴を会員アカウントに保存でき、ほかの端末からも見られます。",
-    submit: "ログイン用のメールを送る",
-    hint: "はじめての方は「新規登録」タブからどうぞ。パスワードは使いません。",
-    sentLead: "にログイン用のメールを送りました。",
+    submit: "ログインする",
+    sentLead: "",
   },
   signup: {
     lead: "会員登録（無料）すると、お気に入りの人と鑑定履歴を保存でき、ほかの端末からも見られます。",
     submit: "登録用のメールを送る",
-    hint: "登録ずみの方は「ログイン」タブからどうぞ。パスワードは使いません。",
-    sentLead: "に登録用のメールを送りました。",
+    sentLead: "に、パスワードを決めるためのメールを送りました。",
+  },
+  forgot: {
+    lead: "登録したメールアドレスに、パスワードを再設定するためのメールを送ります。",
+    submit: "再設定用のメールを送る",
+    sentLead: "に、パスワードを再設定するためのメールを送りました。",
   },
 };
 
@@ -35,6 +36,7 @@ function LoginForm() {
   const account = useAccount();
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -42,23 +44,28 @@ function LoginForm() {
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("login") === "failed") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setMessage("ログインできませんでした。リンクの期限が切れているか、別のブラウザで開いた可能性があります。もう一度メールを送ってください。");
+      setMessage("ログインできませんでした。リンクの期限が切れているか、別のブラウザで開いた可能性があります。もう一度お試しください。");
     }
   }, []);
 
   function switchMode(next: AuthMode) {
     setMode(next);
+    setPassword("");
     setMessage(null);
+    setSentTo(null);
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSending(true);
     setMessage(null);
-    const res = await account.sendLoginLink(email);
+    const res = mode === "login" ? await account.signIn(email, password) : mode === "signup" ? await account.signUp(email) : await account.sendPasswordReset(email);
     setSending(false);
-    if (res.ok) setSentTo(email.trim());
-    else setMessage(res.message);
+    if (!res.ok) {
+      setMessage(res.message);
+    } else if (mode !== "login") {
+      setSentTo(email.trim());
+    }
   }
 
   const copy = AUTH_COPY[mode];
@@ -70,8 +77,8 @@ function LoginForm() {
           <b>{sentTo}</b> {copy.sentLead} メールの中のリンクを、<b>このブラウザで</b>ひらいてください。
         </p>
         <p className="text-sm text-text-soft">届かないときは、迷惑メールのフォルダもご確認ください。</p>
-        <button type="button" className="link-btn" onClick={() => setSentTo(null)}>
-          メールアドレスを入れなおす
+        <button type="button" className="link-btn" onClick={() => switchMode("login")}>
+          ログインにもどる
         </button>
       </>
     );
@@ -93,15 +100,44 @@ function LoginForm() {
           メールアドレス
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email" required maxLength={254} className={inputClass} style={inputStyle} />
         </label>
+        {mode === "login" && (
+          <label className="mb-3 block">
+            パスワード
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+              className={inputClass}
+              style={inputStyle}
+            />
+          </label>
+        )}
         {message && (
           <p className="mb-2 text-sm text-[#8e3b3b]" role="alert">
             {message}
           </p>
         )}
-        <button type="submit" className="btn btn--primary btn--block" disabled={sending || email.trim() === ""}>
+        <button type="submit" className="btn btn--primary btn--block" disabled={sending || email.trim() === "" || (mode === "login" && password === "")}>
           {sending ? "送信しています…" : copy.submit}
         </button>
-        <p className="mt-2 text-sm text-text-soft">{copy.hint}</p>
+        {mode === "login" ? (
+          <p className="mt-2 text-sm text-text-soft">
+            <button type="button" className="link-btn" onClick={() => switchMode("forgot")}>
+              パスワードをお忘れですか
+            </button>
+            ／はじめての方は「新規登録」タブからどうぞ。
+          </p>
+        ) : mode === "signup" ? (
+          <p className="mt-2 text-sm text-text-soft">登録ずみの方は「ログイン」タブからどうぞ。</p>
+        ) : (
+          <p className="mt-2 text-sm text-text-soft">
+            <button type="button" className="link-btn" onClick={() => switchMode("login")}>
+              ログインにもどる
+            </button>
+          </p>
+        )}
       </form>
     </>
   );

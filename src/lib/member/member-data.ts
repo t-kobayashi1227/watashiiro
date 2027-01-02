@@ -220,22 +220,83 @@ export async function recordReading(entry: { menuId: string; title: string; page
   set(readLocal());
 }
 
-/* ---------- ログイン・ログアウト・退会 ---------- */
-export async function sendLoginLink(email: string): Promise<{ ok: true } | { ok: false; message: string }> {
-  if (!sb) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
-  const address = email.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
-    return { ok: false, message: "メールアドレスの形を確認してください。" };
-  }
-  const { error } = await sb.auth.signInWithOtp({
-    email: address,
-    options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/mypage`, shouldCreateUser: true },
+/* ---------- ログイン・会員登録・パスワード再設定・ログアウト・退会 ---------- */
+function validEmail(address: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) && address.length <= 254;
+}
+
+/** signUp にだけ渡す、本人も使わない捨てパスワード。本当のパスワードは、あとでメールのリンクから決めてもらう */
+function throwawayPassword(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * パスワードを決める（決めなおす）ためのメールを送る。会員登録の続きにも、パスワードを忘れたときにも使う。
+ * ログイン・会員登録の操作はボタンを押した時点でだけ行われ、start() を待つ必要が無いよう、
+ * ここだけは（start() が入れる）モジュール内の sb ではなく、そのつど getBrowserSupabase() を呼ぶ。
+ */
+async function sendPasswordLink(client: SupabaseClient, address: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const { error } = await client.auth.resetPasswordForEmail(address, {
+    redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/auth/reset-password?next=${encodeURIComponent("/mypage")}`)}`,
   });
   if (error) {
-    if (error.status === 429) return { ok: false, message: "メールの送信が続いたため、少し時間をおいてからお試しください。" };
+    if (error.status === 429) return { ok: false, message: "送信が続いたため、少し時間をおいてからお試しください。" };
     return { ok: false, message: "メールを送れませんでした。時間をおいて、もう一度お試しください。" };
   }
   return { ok: true };
+}
+
+export async function signInMember(email: string, password: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const client = getBrowserSupabase();
+  if (!client) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
+  const address = email.trim();
+  if (!validEmail(address)) return { ok: false, message: "メールアドレスの形を確認してください。" };
+  if (password === "") return { ok: false, message: "パスワードを入力してください。" };
+
+  const { error } = await client.auth.signInWithPassword({ email: address, password });
+  if (error) {
+    if (error.status === 429) return { ok: false, message: "ログインの試行が続いたため、少し時間をおいてからお試しください。" };
+    return { ok: false, message: "メールアドレスまたはパスワードが違います。" };
+  }
+  return { ok: true };
+}
+
+/**
+ * 会員登録はメールアドレスだけ。パスワードは、このあとメールで届くリンクから決めてもらう
+ * （登録の時点ではまだパスワードが無いので、ここではログイン状態にしない）。
+ */
+export async function signUpMember(email: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const client = getBrowserSupabase();
+  if (!client) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
+  const address = email.trim();
+  if (!validEmail(address)) return { ok: false, message: "メールアドレスの形を確認してください。" };
+
+  const { data, error } = await client.auth.signUp({ email: address, password: throwawayPassword() });
+  if (error) {
+    if (error.status === 429) return { ok: false, message: "試行が続いたため、少し時間をおいてからお試しください。" };
+    return { ok: false, message: "登録できませんでした。時間をおいて、もう一度お試しください。" };
+  }
+  /* すでに登録ずみのメールアドレスのとき、Supabase はエラーにせず「identities が空」のユーザーを返す
+     （登録ずみかどうかを外から分からなくするため）。ここで、こちらだけに分かるよう伝える */
+  if (data.user && data.user.identities?.length === 0) {
+    return { ok: false, message: "このメールアドレスは、すでに登録されています。ログインするか、パスワードをお忘れの場合は再設定してください。" };
+  }
+  /* メール確認が不要な設定だと、signUp の時点でログインしてしまう。パスワードを決めるまでは
+     ログイン状態にしないよう、いったんログアウトする */
+  if (data.session) await client.auth.signOut({ scope: "local" }).catch(() => undefined);
+
+  return sendPasswordLink(client, address);
+}
+
+/** パスワードを忘れたときの再設定メールを送る。存在しないメールアドレスでも、同じ「送った」という返事をする */
+export async function sendMemberPasswordReset(email: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const client = getBrowserSupabase();
+  if (!client) return { ok: false, message: "ログイン機能は、ただいま準備中です。" };
+  const address = email.trim();
+  if (!validEmail(address)) return { ok: false, message: "メールアドレスの形を確認してください。" };
+  return sendPasswordLink(client, address);
 }
 
 export async function signOut(): Promise<void> {
